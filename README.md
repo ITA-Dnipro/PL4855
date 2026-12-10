@@ -85,3 +85,125 @@ We are committed to delivering a platform that is not just a marketplace for ide
 
 
 
+
+
+## Local development with Docker
+
+### Prerequisites
+
+- Docker Desktop or Docker Engine with Docker Compose v2.
+- The backend scaffold is merged: `manage.py`, `requirements.txt`, and
+  `project/settings.py` are at the repository root.
+- To run the frontend, the Vite scaffold must be merged into `frontend/`,
+  including `package.json` and an npm `dev` script.
+
+The proposed image versions are Python 3.12, Node.js 22, PostgreSQL 16. Confirm the versions and compatibility with the team.
+PostgreSQL major version changes require reviewing the volume
+layout and migration strategy.
+
+### Configuration and startup
+
+From the repository root, create `.env` from `env.example`:
+
+PowerShell:
+
+```powershell
+Copy-Item env.example .env
+```
+
+Linux / macOS / Git Bash:
+
+```bash
+cp env.example .env
+```
+
+Replace the example secrets with local development values. Never commit `.env`.
+
+Start Django and PostgreSQL:
+
+```bash
+docker compose config --quiet
+docker compose up --build
+```
+
+The backend waits for PostgreSQL to become healthy, attempts migrations, then
+starts the Django development server. Migration failures are logged and the
+server is still attempted; resolve failures before using DB-dependent endpoints.
+
+The Docker-specific `project/docker_settings.py` inherits the existing Django
+settings and overrides database and local environment settings. Compose selects
+it via `DJANGO_SETTINGS_MODULE`. Regular non-Docker Django settings are unchanged.
+`requirements-docker.txt` installs existing Python requirements and the PostgreSQL
+driver without changing the scaffold's dependency file.
+
+### Frontend
+
+Until the frontend scaffold is merged, the frontend profile is disabled so that
+backend development is not blocked by missing React files. Once ready, run:
+
+```bash
+docker compose --profile frontend up --build
+```
+
+Alternatively, uncomment `COMPOSE_PROFILES=frontend` in `.env` so ordinary
+`docker compose up --build` starts the frontend too. If the team chooses Yarn or
+another package manager instead of npm, adapt `Dockerfile.frontend` accordingly.
+
+- Django: http://localhost:8000/admin/ (or `/api/health/` once implemented).
+- Vite: http://localhost:5173 (once enabled).
+- PostgreSQL: `db:5432` within the Compose network.
+
+The browser-side API URL is `http://localhost:8000` by default and is passed as
+`VITE_API_URL`. Coordinate CORS/CSRF configuration or a Vite proxy with the
+frontend/backend owners before cross-origin API calls are introduced.
+
+### Verification
+
+In another terminal, verify that containers are running and inspect logs:
+
+```bash
+docker compose ps
+docker compose logs backend
+docker compose logs db
+docker compose exec backend python manage.py check
+```
+
+Verify the actual Django connection to PostgreSQL (expected output: `(1,)`):
+
+```bash
+docker compose exec backend python manage.py shell -c "from django.db import connection; assert connection.vendor == 'postgresql'; c = connection.cursor(); c.execute('SELECT 1'); print(c.fetchone())"
+```
+
+Check the Django admin page in a browser, or the health endpoint once it exists.
+When the frontend scaffold is ready, enable the profile, open the frontend URL,
+and inspect `docker compose logs frontend`.
+
+To rerun migrations:
+
+```bash
+docker compose exec backend python manage.py migrate --noinput
+```
+
+### Development and troubleshooting
+
+Source code is bind-mounted for live development. Backend Python dependencies
+are installed inside the image; frontend dependencies use a separate anonymous
+volume. After changing dependency files, rebuild with the active profiles and
+renew anonymous volumes, for example:
+
+```bash
+docker compose --profile frontend up --build --renew-anon-volumes
+```
+
+This preserves the named PostgreSQL data volume. Stop all services without
+removing database data:
+
+```bash
+docker compose --profile frontend down
+```
+
+Do not use `down -v` unless you intend to erase local database data. If host ports
+are occupied, change `BACKEND_PORT` or `FRONTEND_PORT` in `.env`. Changing database
+credentials in `.env` does not modify an already initialized database role.
+
+These Dockerfiles are for local development, not production deployment.
