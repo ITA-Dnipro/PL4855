@@ -84,4 +84,63 @@ We are committed to delivering a platform that is not just a marketplace for ide
 - Regular feedback from both user groups (startups and investors) should be incorporated.
 
 
+## Code Quality and Development Tools
 
+### Python Tools
+
+The project uses the following tools to maintain consistent code quality:
+
+- **Black** — automatic Python code formatting.
+- **isort** — automatic import sorting.
+- **Flake8** — Python code linting.
+- **pre-commit** — automated checks before Git commits.
+
+### Installation
+
+Install the development tools in your activated virtual environment:
+
+```bash
+pip install black==26.12.0 isort==9.0.2 flake8==7.5.0 pre-commit==4.7.0
+```
+
+### Running Checks Manually
+
+Run the following commands from the project root.
+
+Automatically sort imports and format Python code:
+
+```bash
+isort .
+black .
+```
+
+Check code without modifying files:
+
+```bash
+isort --check-only .
+black --check .
+flake8 .
+```
+
+### Pre-commit Hooks
+
+Install Git hooks after cloning the repository:
+
+```bash
+pre-commit install
+```
+
+Run checks on staged files:
+
+```bash
+pre-commit run
+```
+
+Run checks on all tracked files:
+
+```bash
+pre-commit run --all-files
+```
+
+If any hook fails, fix the reported issues, stage the
+updated files, and retry the commit.
