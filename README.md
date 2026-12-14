@@ -94,6 +94,7 @@ The project uses the following tools to maintain consistent code quality:
 - **isort** — automatic import sorting.
 - **Flake8** — Python code linting.
 - **pre-commit** — automated checks before Git commits.
+- **end-of-file-fixer** — ensures that non-empty text files end with a single newline.
 
 ### Installation
 
