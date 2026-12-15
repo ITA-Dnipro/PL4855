@@ -24,7 +24,12 @@ class LandingContentApiTests(APITestCase):
         self.assertEqual(
             response.json(),
             {
-                "hero": None,
+                "hero": {
+                    "title": "",
+                    "subtitle": "",
+                    "cta_text": "",
+                    "hero_images": [],
+                },
                 "for_whom": [],
                 "why_worth": [],
                 "footer_links": {"left": [], "right": []},

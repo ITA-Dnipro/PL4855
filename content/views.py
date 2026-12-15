@@ -19,7 +19,11 @@ class LandingContentView(APIView):
         footer_links = FooterLink.objects.all()
 
         data = {
-            "hero": HeroSectionSerializer(hero).data if hero else None,
+            "hero": (
+                HeroSectionSerializer(hero).data
+                if hero
+                else {"title": "", "subtitle": "", "cta_text": "", "hero_images": []}
+            ),
             "for_whom": ForWhomCardSerializer(
                 ForWhomCard.objects.all(), many=True
             ).data,
