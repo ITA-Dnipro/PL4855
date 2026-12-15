@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     'projects',
     'messages.apps.MessagesConfig',
     'dashboard',
+    'content',
 ]
 
 MIDDLEWARE = [
