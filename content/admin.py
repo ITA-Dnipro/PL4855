@@ -13,6 +13,12 @@ class HeroSectionAdmin(admin.ModelAdmin):
     list_display = ("title", "cta_text")
     inlines = [HeroImageInline]
 
+    def has_add_permission(self, request):
+        return not HeroSection.objects.exists()
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
 
 @admin.register(ForWhomCard)
 class ForWhomCardAdmin(admin.ModelAdmin):

@@ -12,6 +12,10 @@ class HeroSection(models.Model):
     def __str__(self):
         return self.title
 
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
 
 class HeroImage(models.Model):
     hero = models.ForeignKey(

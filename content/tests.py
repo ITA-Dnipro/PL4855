@@ -1,7 +1,10 @@
+from django.contrib import admin
+from django.test import RequestFactory
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
 
+from .admin import HeroSectionAdmin
 from .models import FooterLink, ForWhomCard, HeroImage, HeroSection, WhyWorthItem
 
 
@@ -88,3 +91,26 @@ class LandingInitialDataTests(APITestCase):
         self.assertTrue(data["why_worth"])
         self.assertTrue(data["footer_links"]["left"])
         self.assertTrue(data["footer_links"]["right"])
+
+
+class HeroSectionSingletonTests(APITestCase):
+    def setUp(self):
+        self.model_admin = HeroSectionAdmin(HeroSection, admin.site)
+        self.request = RequestFactory().get("/admin/")
+
+    def test_saving_new_hero_replaces_existing_one(self):
+        HeroSection(title="New hero", subtitle="", cta_text="Start").save()
+
+        response = self.client.get(reverse("landing-content"))
+
+        self.assertEqual(HeroSection.objects.count(), 1)
+        self.assertEqual(response.json()["hero"]["title"], "New hero")
+
+    def test_admin_blocks_second_hero_and_deletion(self):
+        self.assertFalse(self.model_admin.has_add_permission(self.request))
+        self.assertFalse(self.model_admin.has_delete_permission(self.request))
+
+    def test_admin_allows_adding_hero_when_none_exists(self):
+        HeroSection.objects.all().delete()
+
+        self.assertTrue(self.model_admin.has_add_permission(self.request))
