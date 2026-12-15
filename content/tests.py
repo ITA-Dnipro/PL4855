@@ -8,6 +8,12 @@ from .models import FooterLink, ForWhomCard, HeroImage, HeroSection, WhyWorthIte
 class LandingContentApiTests(APITestCase):
     url = reverse("landing-content")
 
+    def setUp(self):
+        HeroSection.objects.all().delete()
+        ForWhomCard.objects.all().delete()
+        WhyWorthItem.objects.all().delete()
+        FooterLink.objects.all().delete()
+
     def test_url_path(self):
         self.assertEqual(self.url, "/api/content/landing/")
 
@@ -65,15 +71,13 @@ class LandingContentApiTests(APITestCase):
         self.assertEqual(titles, ["First", "Second"])
 
 
-class LandingFixtureTests(APITestCase):
-    fixtures = ["landing"]
-
-    def test_fixture_loads_and_fills_all_sections(self):
+class LandingInitialDataTests(APITestCase):
+    def test_migration_fills_all_sections(self):
         response = self.client.get(reverse("landing-content"))
         data = response.json()
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertIsNotNone(data["hero"])
+        self.assertEqual(data["hero"]["title"], "Where startups meet investors")
         self.assertTrue(data["hero"]["hero_images"])
         self.assertTrue(data["for_whom"])
         self.assertTrue(data["why_worth"])
