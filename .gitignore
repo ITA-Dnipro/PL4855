@@ -228,3 +228,6 @@ __marimo__/
 .env.*
 !.env.example
 !env.example
+
+# JetBrains IDE
+.idea
