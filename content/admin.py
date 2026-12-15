@@ -1,0 +1,33 @@
+from django.contrib import admin
+
+from .models import FooterLink, ForWhomCard, HeroImage, HeroSection, WhyWorthItem
+
+
+class HeroImageInline(admin.TabularInline):
+    model = HeroImage
+    extra = 1
+
+
+@admin.register(HeroSection)
+class HeroSectionAdmin(admin.ModelAdmin):
+    list_display = ("title", "cta_text")
+    inlines = [HeroImageInline]
+
+
+@admin.register(ForWhomCard)
+class ForWhomCardAdmin(admin.ModelAdmin):
+    list_display = ("title", "icon", "order")
+    list_editable = ("order",)
+
+
+@admin.register(WhyWorthItem)
+class WhyWorthItemAdmin(admin.ModelAdmin):
+    list_display = ("title", "order")
+    list_editable = ("order",)
+
+
+@admin.register(FooterLink)
+class FooterLinkAdmin(admin.ModelAdmin):
+    list_display = ("label", "column", "url", "order")
+    list_editable = ("order",)
+    list_filter = ("column",)
