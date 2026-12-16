@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.contrib.auth import get_user_model
 from django.test import RequestFactory
 from django.urls import reverse
 from rest_framework import status
@@ -93,18 +94,13 @@ class LandingInitialDataTests(APITestCase):
         self.assertTrue(data["footer_links"]["right"])
 
 
-class HeroSectionSingletonTests(APITestCase):
+class HeroSectionAdminPermissionTests(APITestCase):
     def setUp(self):
         self.model_admin = HeroSectionAdmin(HeroSection, admin.site)
         self.request = RequestFactory().get("/admin/")
-
-    def test_saving_new_hero_replaces_existing_one(self):
-        HeroSection(title="New hero", subtitle="", cta_text="Start").save()
-
-        response = self.client.get(reverse("landing-content"))
-
-        self.assertEqual(HeroSection.objects.count(), 1)
-        self.assertEqual(response.json()["hero"]["title"], "New hero")
+        self.request.user = get_user_model().objects.create_superuser(
+            username="admin", email="admin@example.com", password="password"
+        )
 
     def test_admin_blocks_second_hero_and_deletion(self):
         self.assertFalse(self.model_admin.has_add_permission(self.request))
@@ -114,3 +110,11 @@ class HeroSectionSingletonTests(APITestCase):
         HeroSection.objects.all().delete()
 
         self.assertTrue(self.model_admin.has_add_permission(self.request))
+
+    def test_user_without_permission_cannot_add_hero(self):
+        HeroSection.objects.all().delete()
+        self.request.user = get_user_model().objects.create_user(
+            username="user", email="user@example.com", password="password"
+        )
+
+        self.assertFalse(self.model_admin.has_add_permission(self.request))

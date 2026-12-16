@@ -14,7 +14,10 @@ class HeroSectionAdmin(admin.ModelAdmin):
     inlines = [HeroImageInline]
 
     def has_add_permission(self, request):
-        return not HeroSection.objects.exists()
+        return (
+            super().has_add_permission(request)
+            and not HeroSection.objects.exists()
+        )
 
     def has_delete_permission(self, request, obj=None):
         return False
