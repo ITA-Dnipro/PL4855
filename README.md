@@ -27,6 +27,24 @@ We are committed to delivering a platform that is not just a marketplace for ide
 
 
 
+## Database Schema
+
+The initial database schema is designed for PostgreSQL and follows
+relational database normalization principles.
+
+It consists of seven core tables: users, startup profiles, investor
+profiles, projects, saved projects, industries, and locations.
+
+The schema supports user roles, startup and investor profiles,
+project management, and investment opportunity tracking.
+Messaging and notifications are planned for future sprints.
+
+### Entity Relationship Diagram (ERD)
+
+![Database Schema](docs/database-schema.png)
+
+
+
 ### Basic Epics
 
 0. **As a user of the platform**, I want the ability to represent both as a startup and as an investor company, so that I can engage in the platform's ecosystem from both perspectives using a single account.
