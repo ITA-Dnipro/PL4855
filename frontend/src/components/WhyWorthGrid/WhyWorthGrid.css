@@ -1,0 +1,47 @@
+.why-worth {
+  padding: 48px 32px;
+  background: #fff;
+}
+
+.why-worth__title {
+  margin: 0 0 32px;
+  text-align: center;
+  font-size: 28px;
+  font-weight: 700;
+  color: #1e1e1e;
+}
+
+.why-worth__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  max-width: 1040px;
+  margin: 0 auto;
+}
+
+.why-worth__card {
+  padding: 20px 24px;
+  border-radius: 8px;
+  background: #f7f3ea;
+  text-align: left;
+  outline: none;
+  transition: box-shadow 0.2s;
+}
+
+.why-worth__card:focus-visible {
+  box-shadow: 0 0 0 3px #8cbf4f;
+}
+
+.why-worth__card-title {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #1e1e1e;
+}
+
+.why-worth__card-desc {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #6b6b6b;
+}
