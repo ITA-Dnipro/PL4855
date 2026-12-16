@@ -1,4 +1,9 @@
 # Forum-Project-Stage-CC
+
+[![API CI](https://github.com/ITA-Dnipro/PL4855/actions/workflows/api.yml/badge.svg?branch=develop)](https://github.com/ITA-Dnipro/PL4855/actions/workflows/api.yml)
+[![codecov](https://codecov.io/gh/ITA-Dnipro/PL4855/branch/develop/graph/badge.svg)](https://codecov.io/gh/ITA-Dnipro/PL4855)
+[![Dependabot](https://img.shields.io/badge/dependabot-enabled-025E8C?logo=dependabot)](.github/dependabot.yml)
+
 Forum Project Stage CC Template Repo
 
 **Project Vision Statement:**
@@ -284,3 +289,49 @@ are occupied, change `BACKEND_PORT` or `FRONTEND_PORT` in `.env`. Changing datab
 credentials in `.env` does not modify an already initialized database role.
 
 These Dockerfiles are for local development, not production deployment.
+
+## Continuous integration and code coverage
+
+The [API CI](.github/workflows/api.yml) workflow runs on every pull request and
+on pushes to `main` and `develop`. It installs `requirements.txt`, runs
+`python manage.py check`, runs the Django test suite under `coverage`, and
+uploads `coverage.xml` to [Codecov](https://codecov.io/gh/ITA-Dnipro/PL4855).
+
+The Codecov upload uses the `CODECOV_TOKEN` repository secret (Settings → Secrets and variables → Actions). Never commit the token.
+
+### Running coverage locally
+
+```bash
+pip install coverage
+export DJANGO_SECRET_KEY=local-dev-secret-key   # PowerShell: $env:DJANGO_SECRET_KEY="..."
+coverage run manage.py test
+coverage report
+```
+
+Coverage settings (sources and excluded files) are in `pyproject.toml`.
+
+## Dependency updates (Dependabot)
+
+[Dependabot](.github/dependabot.yml) checks for updates weekly and opens pull
+requests against the default branch for:
+
+| Ecosystem      | Directory   | Files                                  |
+|----------------|-------------|----------------------------------------|
+| GitHub Actions | `/`         | `.github/workflows/*.yml`              |
+| pip            | `/`         | `requirements.txt`                     |
+| npm            | `/frontend` | `frontend/package.json` (once merged)  |
+
+Dependabot pull requests go through the same CI as any other change. Review the
+changelog, wait for the checks to pass, and merge them like regular PRs. Major
+version bumps can need code changes; coordinate them with the team.
+
+## Security
+
+- **Secrets.** Never commit `.env`, tokens, or passwords. Use `env.example` for
+  placeholders and GitHub Actions secrets for CI.
+- **Dependabot alerts and security updates.** Enable them in **Settings →
+  Code security** so GitHub reports vulnerable dependencies and opens fix PRs
+  automatically.
+- **Reporting a vulnerability.** Do not open a public issue. Report it
+  privately via **Security → Report a vulnerability** (GitHub private
+  vulnerability reporting) or contact the maintainers directly.
