@@ -60,13 +60,19 @@ function WhyWorthGrid() {
                 <div className="why-worth__skeleton-line" />
               </div>
             ))
-          : items.map((item) => (
+          : items.map((item, index) => (
               <article
                 key={item.title}
                 className="why-worth__card"
                 tabIndex={0}
+                aria-labelledby={`why-worth-item-${index}`}
               >
-                <h3 className="why-worth__card-title">{item.title}</h3>
+                <h3
+                  id={`why-worth-item-${index}`}
+                  className="why-worth__card-title"
+                >
+                  {item.title}
+                </h3>
                 <p className="why-worth__card-desc">{item.desc}</p>
               </article>
             ))}
