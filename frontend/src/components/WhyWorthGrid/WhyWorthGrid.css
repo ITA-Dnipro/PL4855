@@ -1,6 +1,7 @@
 .why-worth {
   padding: 48px 32px;
-  background: #fff;
+  background: var(--bg-color, #fff);
+  font-family: var(--font, system-ui, sans-serif);
 }
 
 .why-worth__title {
@@ -8,7 +9,7 @@
   text-align: center;
   font-size: 28px;
   font-weight: 700;
-  color: #1e1e1e;
+  color: var(--text-color, #000);
 }
 
 .why-worth__grid {
@@ -21,49 +22,25 @@
 
 .why-worth__card {
   padding: 20px 24px;
-  border-radius: 8px;
-  background: #f7f3ea;
+  border-radius: var(--radius, 8px);
+  background: var(--secondary-bg-color, #f9f5ec);
   text-align: left;
-  outline: none;
-  transition: box-shadow 0.2s;
 }
 
 .why-worth__card:focus-visible {
-  box-shadow: 0 0 0 3px #8cbf4f;
+  outline: 3px solid var(--primary-bg-color, #b4d27a);
 }
 
-.why-worth__card--skeleton {
-  min-height: 72px;
-}
-
-.why-worth__skeleton-line {
-  height: 12px;
-  margin-bottom: 10px;
-  border-radius: 4px;
-  background: linear-gradient(90deg, #ece6d8 25%, #f4efe4 50%, #ece6d8 75%);
-  background-size: 200% 100%;
-  animation: why-worth-shimmer 1.2s infinite;
-}
-
-.why-worth__skeleton-line--title {
-  width: 60%;
-  height: 16px;
-}
-
-@keyframes why-worth-shimmer {
-  from {
-    background-position: 200% 0;
-  }
-  to {
-    background-position: -200% 0;
-  }
+.why-worth__loading {
+  text-align: center;
+  color: #6b6b6b;
 }
 
 .why-worth__card-title {
   margin: 0 0 8px;
   font-size: 16px;
   font-weight: 700;
-  color: #1e1e1e;
+  color: var(--text-color, #000);
 }
 
 .why-worth__card-desc {
