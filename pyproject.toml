@@ -4,3 +4,18 @@ line-length = 88
 [tool.isort]
 profile = "black"
 line_length = 88
+
+[tool.coverage.run]
+source = ["."]
+omit = [
+    "manage.py",
+    "*/migrations/*",
+    "*/tests.py",
+    "project/asgi.py",
+    "project/wsgi.py",
+    ".venv/*",
+    "venv/*",
+]
+
+[tool.coverage.report]
+show_missing = true
