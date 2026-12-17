@@ -35,7 +35,12 @@ jobs:
       - name: Run linters on changed files
         env:
           FROM_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: pre-commit run --show-diff-on-failure --from-ref "$FROM_REF" --to-ref HEAD
+        run: |
+          if ! git cat-file -e "${FROM_REF}^{commit}" 2>/dev/null; then
+            echo "Base commit $FROM_REF not found, checking HEAD~1..HEAD"
+            FROM_REF=HEAD~1
+          fi
+          pre-commit run --show-diff-on-failure --from-ref "$FROM_REF" --to-ref HEAD
 
   backend:
     name: Backend tests (pytest)

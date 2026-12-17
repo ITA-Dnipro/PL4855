@@ -101,7 +101,7 @@ npm run build
 | Що в лозі | Причина | Що зробити |
 |---|---|---|
 | `KeyError: 'DJANGO_SECRET_KEY'` | змінна не задана | локально задати `DJANGO_SECRET_KEY`; у CI вона вже є в `ci.yml` |
-| `collected 0 items`, exit code 5 | pytest не знайшов тести | файл має називатися `tests.py`, `test_*.py` або `*_tests.py` |
+| `collected 0 items`, exit code 5 | pytest не знайшов тести | файл має називатися `tests.py` або `test_*.py` |
 | `black....Failed` з diff | файл не відформатований | `pre-commit run --files <файл>`, закомітити результат |
 | `F401 ... imported but unused` | невикористаний імпорт | видалити імпорт |
 | `npm ci` скаржиться на lock-файл | `package-lock.json` не збігається з `package.json` | `npm install` у `frontend/` і закомітити `package-lock.json` |
