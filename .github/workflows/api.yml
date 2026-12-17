@@ -1,0 +1,45 @@
+name: API CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test Django API
+    runs-on: ubuntu-latest
+    env:
+      DJANGO_SECRET_KEY: ci-only-insecure-secret-key
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt coverage
+
+      - name: Django system check
+        run: python manage.py check
+
+      - name: Run tests with coverage
+        run: |
+          coverage run manage.py test
+          coverage report
+          coverage xml
+
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v5
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: coverage.xml
+          fail_ci_if_error: false
