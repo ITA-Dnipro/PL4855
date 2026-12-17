@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { BrowserRouter, Link, Route, Routes } from 'react-router'
-import LoginPage from './pages/Login'
+import AuthProvider from './features/auth/AuthProvider'
+import AuthLoginPage from './features/auth/AuthLoginPage'
+import ProtectedRoute from './features/auth/ProtectedRoute'
+import AuthActions from './features/auth/AuthActions'
 import heroImg from './assets/hero.png'
 import reactLogo from './assets/react.svg'
 import viteLogo from './assets/vite.svg'
@@ -133,13 +136,19 @@ function PendingPage({ title }: { title: string }) {
 function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<StarterHome />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/forgot-password" element={<PendingPage title="Відновлення пароля" />} />
-        <Route path="/register" element={<PendingPage title="Реєстрація" />} />
-        <Route path="*" element={<PendingPage title="Сторінку не знайдено" />} />
-      </Routes>
+      <AuthProvider>
+        <Routes>
+          <Route path="/" element={<><AuthActions /><StarterHome /></>} />
+          <Route path="/login" element={<AuthLoginPage />} />
+          <Route element={<ProtectedRoute />}>
+            <Route path="/dashboard" element={<><AuthActions /><main><h1>Мій профіль</h1></main></>} />
+            <Route path="/messages" element={<><AuthActions /><main><h1>Повідомлення</h1></main></>} />
+          </Route>
+          <Route path="/forgot-password" element={<PendingPage title="Відновлення пароля" />} />
+          <Route path="/register" element={<PendingPage title="Реєстрація" />} />
+          <Route path="*" element={<PendingPage title="Сторінку не знайдено" />} />
+        </Routes>
+      </AuthProvider>
     </BrowserRouter>
   )
 }
