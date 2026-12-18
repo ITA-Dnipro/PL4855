@@ -1,8 +1,10 @@
-from django.contrib.auth.models import User
+from django.contrib.auth import get_user_model
 from django.urls import reverse
 from rest_framework.test import APITestCase
 from .models import StartupProfile, Tag
 
+
+User = get_user_model()
 
 class StartupListAPITests(APITestCase):
 
@@ -12,8 +14,7 @@ class StartupListAPITests(APITestCase):
 
         for i in range(10):
             user = User.objects.create_user(
-                username=f"user{i}", password="pass12345"
-            )
+                email=f"user{i}@example.com", password="pass12345")
             profile = StartupProfile.objects.create(
                 user=user,
                 company_name=f"Startup {i}",
