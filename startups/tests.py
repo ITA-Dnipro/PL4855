@@ -14,7 +14,10 @@ class StartupListAPITests(APITestCase):
 
         for i in range(10):
             user = User.objects.create_user(
-                email=f"user{i}@example.com", password="pass12345")
+                **{User.USERNAME_FIELD: f"user{i}@example.com"},
+                password="pass12345",
+            )
+
             profile = StartupProfile.objects.create(
                 user=user,
                 company_name=f"Startup {i}",
