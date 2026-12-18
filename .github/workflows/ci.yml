@@ -34,7 +34,7 @@ jobs:
       # is never blocked by lines it did not touch.
       - name: Run linters on changed files
         env:
-          FROM_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
+          FROM_REF: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
         run: |
           if ! git cat-file -e "${FROM_REF}^{commit}" 2>/dev/null; then
             echo "Base commit $FROM_REF not found, checking HEAD~1..HEAD"
