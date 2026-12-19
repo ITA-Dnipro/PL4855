@@ -1,10 +1,12 @@
 import { useState } from 'react'
+import { BrowserRouter, Link, Route, Routes } from 'react-router'
+import LoginPage from './pages/Login'
 import heroImg from './assets/hero.png'
 import reactLogo from './assets/react.svg'
 import viteLogo from './assets/vite.svg'
 import './App.css'
 
-function App() {
+function StarterHome() {
   const [count, setCount] = useState(0)
 
   return (
@@ -116,6 +118,29 @@ function App() {
       <div className="ticks"></div>
       <section id="spacer"></section>
     </>
+  )
+}
+
+function PendingPage({ title }: { title: string }) {
+  return (
+    <main>
+      <h1>{title}</h1>
+      <Link to="/login">Повернутися до входу</Link>
+    </main>
+  )
+}
+
+function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<StarterHome />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/forgot-password" element={<PendingPage title="Відновлення пароля" />} />
+        <Route path="/register" element={<PendingPage title="Реєстрація" />} />
+        <Route path="*" element={<PendingPage title="Сторінку не знайдено" />} />
+      </Routes>
+    </BrowserRouter>
   )
 }
 
