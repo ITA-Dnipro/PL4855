@@ -10,6 +10,7 @@ export default function WhyWorthGrid() {
     async function loadItems() {
       try {
         const response = await fetch('/api/content/landing/')
+        if (!response.ok) throw new Error('API error')
         const data = await response.json()
         setItems(data.why_worth?.length ? data.why_worth : whyWorthMock)
       } catch {

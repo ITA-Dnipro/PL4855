@@ -21,6 +21,7 @@ test('shows items from the API', async () => {
   vi.stubGlobal(
     'fetch',
     vi.fn().mockResolvedValue({
+      ok: true,
       json: () => Promise.resolve({ why_worth: [{ title: 'From API', desc: 'Text' }] }),
     }),
   )
@@ -32,6 +33,14 @@ test('shows items from the API', async () => {
 
 test('shows mock items when the API is not available', async () => {
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Network error')))
+
+  render(<WhyWorthGrid />)
+
+  expect(await screen.findByText(whyWorthMock[0].title)).toBeInTheDocument()
+})
+
+test('shows mock items when the API returns an error', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false }))
 
   render(<WhyWorthGrid />)
 
