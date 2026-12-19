@@ -99,7 +99,7 @@ class HeroSectionAdminPermissionTests(APITestCase):
         self.model_admin = HeroSectionAdmin(HeroSection, admin.site)
         self.request = RequestFactory().get("/admin/")
         self.request.user = get_user_model().objects.create_superuser(
-            username="admin", email="admin@example.com", password="password"
+            email="admin@example.com", password="password"
         )
 
     def test_admin_blocks_second_hero_and_deletion(self):
@@ -114,7 +114,7 @@ class HeroSectionAdminPermissionTests(APITestCase):
     def test_user_without_permission_cannot_add_hero(self):
         HeroSection.objects.all().delete()
         self.request.user = get_user_model().objects.create_user(
-            username="user", email="user@example.com", password="password"
+            email="user@example.com", password="password"
         )
 
         self.assertFalse(self.model_admin.has_add_permission(self.request))

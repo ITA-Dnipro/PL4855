@@ -1,3 +1,11 @@
 from django.contrib import admin
 
-# Register your models here.
+from .models import Message
+
+
+@admin.register(Message)
+class MessageAdmin(admin.ModelAdmin):
+    list_display = ("sender", "recipient", "is_read", "created_at")
+    list_filter = ("is_read",)
+    search_fields = ("sender__email", "recipient__email")
+    list_select_related = ("sender", "recipient")
