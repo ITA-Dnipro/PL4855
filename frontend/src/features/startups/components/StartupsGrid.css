@@ -1,0 +1,26 @@
+.startups-grid__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.startups-grid__heading {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.startups-grid__view-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.startups-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+}
