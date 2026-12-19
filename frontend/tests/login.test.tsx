@@ -150,7 +150,7 @@ describe('LoginPage', () => {
 })
 
 describe('Login API', () => {
-  it('normalizes base URLs and posts the correct payload; never sends role or remember-me', async () => {
+  it('normalizes base URLs and posts the correct payload; sends remember without a role', async () => {
     const transport = vi.fn<LoginTransport>().mockResolvedValue(Response.json({ access: 'test-token' }))
     expect(loginUrl('http://localhost:8000/api/')).toBe('http://localhost:8000/api/auth/login/')
     expect(loginUrl('')).toBe('/api/auth/login/')
@@ -159,7 +159,7 @@ describe('Login API', () => {
     expect(transport).toHaveBeenCalledWith('http://localhost:8000/api/auth/login/', expect.objectContaining({
       method: 'POST',
       credentials: 'include',
-      body: JSON.stringify({ email: 'a@example.com', password: ' password ' }),
+      body: JSON.stringify({ email: 'a@example.com', password: ' password ', remember: false }),
     }))
   })
 
