@@ -152,7 +152,8 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 
-
+FRONTEND_URL = "http://localhost:5173"
+PASSWORD_RESET_TIMEOUT = 60 * 60
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
