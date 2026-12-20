@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
+
 import Hero from '../components/Hero/Hero';
 import { fetchHeroContent } from '../components/Hero/hero.api';
 import { heroContent } from '../components/Hero/hero.mock';
 import type { HeroContent } from '../components/Hero/hero.mock';
+
+import WhyWorthGrid from '../components/WhyWorthGrid/WhyWorthGrid';
 
 export default function Home() {
   const [content, setContent] = useState<HeroContent>(heroContent);
@@ -10,8 +13,8 @@ export default function Home() {
   useEffect(() => {
     const loadHeroContent = async () => {
       try {
-        const heroContent = await fetchHeroContent();
-        setContent(heroContent);
+        const fetchedContent = await fetchHeroContent();
+        setContent(fetchedContent);
       } catch (error) {
         console.error('Error fetching hero content:', error);
       }
@@ -20,5 +23,10 @@ export default function Home() {
     loadHeroContent();
   }, []);
 
-  return <Hero content={content} />;
+  return (
+    <main>
+      <Hero content={content} />
+      <WhyWorthGrid />
+    </main>
+  );
 }
