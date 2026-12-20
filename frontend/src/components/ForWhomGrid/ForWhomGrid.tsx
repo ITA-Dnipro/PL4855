@@ -16,6 +16,9 @@ export default function ForWhomGrid () {
                     throw Error(`Response status: ${response.statusText}`)
                 }
                 const result = await response.json()
+                if (!Array.isArray(result?.for_whom)) {
+                    throw new Error('Invalid API response: for_whom is not an array')
+                }
                 setForWhom(result.for_whom)
             }
             catch (error) {

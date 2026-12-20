@@ -1,21 +1,30 @@
-import { BrowserRouter, Routes, Route } from 'react-router';
-import Home from './pages/Home';
-import Register from './pages/Register';
-import './App.css';
+import { BrowserRouter, Link, Route, Routes } from 'react-router'
+import Home from './pages/Home'
+import LoginPage from './pages/Login'
+import Register from './pages/Register'
+import './App.css'
 
-
+function PendingPage({ title }: { title: string }) {
+  return (
+    <main>
+      <h1>{title}</h1>
+      <Link to="/login">Повернутися до входу</Link>
+    </main>
+  )
+}
 
 function App() {
   return (
-      <>
-        <BrowserRouter>
-            <Routes>
-                <Route path="/" element={<Home />} />
-                <Route path="/register" element={<Register />} />
-            </Routes>
-        </BrowserRouter>
-      </>
-  );
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/forgot-password" element={<PendingPage title="Відновлення пароля" />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="*" element={<PendingPage title="Сторінку не знайдено" />} />
+      </Routes>
+    </BrowserRouter>
+  )
 }
 
-export default App;
+export default App
