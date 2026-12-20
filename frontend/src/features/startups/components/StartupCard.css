@@ -25,6 +25,7 @@
   aspect-ratio: 4 / 3;
   overflow: hidden;
   background-color: var(--primary-bg-color);
+  position: relative;
 }
 
 .startup-card__img {
