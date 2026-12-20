@@ -14,9 +14,20 @@
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(301px, 100%), 345px));
-    justify-content: center;
+    grid-template-columns: repeat(4, 1fr);
     gap: 30px;
+}
+
+@media (max-width: 1200px) {
+    .for-whom-grid__list {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+@media (max-width: 900px) {
+    .for-whom-grid__list {
+        grid-template-columns: repeat(2, 1fr);
+    }
 }
 
 .for-whom-grid__card {
