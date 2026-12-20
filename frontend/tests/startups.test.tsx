@@ -32,16 +32,15 @@ describe('getStartups', () => {
     expect(fetchMock).toHaveBeenCalledWith('/api/startups/?page=1&page_size=8');
   });
 
-  it('returns mock startups when API request fails', async () => {
+  it('throws an error when API request fails', async () => {
     const fetchMock = vi.fn().mockRejectedValue(new Error('Network error'));
 
     vi.stubGlobal('fetch', fetchMock);
 
-    const data = await getStartups(1, 2);
+    await expect(getStartups(2, 4)).rejects.toThrow('Network error');
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(data.count).toBe(mockStartups.length);
-    expect(data.results).toEqual(mockStartups.slice(0, 2));
+    expect(fetchMock).toHaveBeenCalledWith('/api/startups/?page=2&page_size=4');
   });
 
   it('returns empty response when API returns no startups', async () => {
@@ -60,6 +59,16 @@ describe('getStartups', () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(data).toEqual(emptyResponse);
+  });
+
+  it('throws an error when API returns a non-success status', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(new Response(null, { status: 500 }));
+
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(getStartups(2, 4)).rejects.toThrow('Failed to fetch startups');
   });
 });
 
@@ -210,5 +219,72 @@ describe('StartupsGrid', () => {
     expect(screen.getByText(mockStartups[0].company_name)).not.toBeNull();
 
     expect(fetchMock).toHaveBeenCalledWith('/api/startups/?page=2&page_size=4');
+  });
+
+  it('keeps the current startups and retries the same page after a request failure', async () => {
+    const firstPage = {
+      count: 5,
+      next: '/api/startups/?page=2&page_size=4',
+      previous: null,
+      results: mockStartups,
+    };
+
+    const secondPage = {
+      count: 5,
+      next: null,
+      previous: '/api/startups/?page=1&page_size=4',
+      results: [
+        {
+          ...mockStartups[0],
+          id: 5,
+          company_name: 'Test Startup 5',
+        },
+      ],
+    };
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json(firstPage))
+      .mockRejectedValueOnce(new Error('Network error'))
+      .mockResolvedValueOnce(Response.json(secondPage));
+
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(
+      <MemoryRouter>
+        <StartupsGrid />
+      </MemoryRouter>,
+    );
+
+    // First page loads successfully.
+    expect(
+      await screen.findByText(mockStartups[0].company_name),
+    ).not.toBeNull();
+
+    // Second page request fails.
+    screen.getByRole('button', { name: 'Завантажити ще' }).click();
+
+    expect(await screen.findByRole('alert')).not.toBeNull();
+
+    // First page data is still visible.
+    expect(screen.getByText(mockStartups[0].company_name)).not.toBeNull();
+
+    // Retry the same page.
+    screen.getByRole('button', { name: 'Спробувати ще раз' }).click();
+
+    expect(await screen.findByText('Test Startup 5')).not.toBeNull();
+
+    // First page data is still visible after retry.
+    expect(screen.getByText(mockStartups[0].company_name)).not.toBeNull();
+
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      '/api/startups/?page=2&page_size=4',
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      3,
+      '/api/startups/?page=2&page_size=4',
+    );
   });
 });

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getStartups } from '../startups.api';
+import { getMockStartups, getStartups } from '../startups.api';
 import type { Startup } from '../startups.types';
 import { StartupCard } from './StartupCard';
 import './StartupsGrid.css';
@@ -11,29 +11,58 @@ export function StartupsGrid() {
   const [isLoading, setIsLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [dataSource, setDataSource] = useState<'api' | 'mock' | null>(null);
 
   useEffect(() => {
-    const fetchStartups = async () => {
+    const fetchInitialStartups = async () => {
       setIsLoading(true);
+
       try {
-        const data = await getStartups(page, PAGE_SIZE);
-        setStartups((prev) =>
-          page === 1 ? data.results : [...prev, ...data.results],
-        );
+        const data = await getStartups(1, PAGE_SIZE);
+
+        setStartups(data.results);
         setHasMore(data.next !== null);
+        setDataSource('api');
       } catch (error) {
-        console.error('Error fetching startups:', error);
+        console.error('Error fetching startups from API:', error);
+
+        const mockData = getMockStartups(1, PAGE_SIZE);
+
+        setStartups(mockData.results);
+        setHasMore(mockData.next !== null);
+        setDataSource('mock');
       } finally {
         setIsLoading(false);
       }
     };
-    fetchStartups();
-  }, [page]);
 
-  const handleLoadMore = () => {
-    if (!hasMore || isLoading) return;
+    fetchInitialStartups();
+  }, []);
 
-    setPage((prev) => prev + 1);
+  const handleLoadMore = async () => {
+    if (!hasMore || isLoading || !dataSource) return;
+
+    const nextPage = page + 1;
+
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const data =
+        dataSource === 'mock'
+          ? getMockStartups(nextPage, PAGE_SIZE)
+          : await getStartups(nextPage, PAGE_SIZE);
+
+      setStartups((prev) => [...prev, ...data.results]);
+      setHasMore(data.next !== null);
+      setPage(nextPage);
+    } catch (error) {
+      console.error('Error fetching next startups page:', error);
+      setError('Не вдалося завантажити стартапи. Спробуйте ще раз.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -54,9 +83,20 @@ export function StartupsGrid() {
 
       {isLoading && <p>Завантаження...</p>}
 
-      {!isLoading && startups.length === 0 && <p>Стартапів не знайдено.</p>}
+      {error && (
+        <div role="alert">
+          <p>{error}</p>
+          <button type="button" onClick={handleLoadMore}>
+            Спробувати ще раз
+          </button>
+        </div>
+      )}
 
-      {hasMore && !isLoading && (
+      {!isLoading && !error && startups.length === 0 && (
+        <p>Стартапів не знайдено.</p>
+      )}
+
+      {hasMore && !isLoading && !error && (
         <button type="button" onClick={handleLoadMore}>
           Завантажити ще
         </button>
