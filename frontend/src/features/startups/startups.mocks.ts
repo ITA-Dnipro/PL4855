@@ -1,10 +1,10 @@
 import type { Startup } from './startups.types';
 import rauPhoto from '../../assets/startups/rau-photo.png';
-import RegnoPhoto from '../../assets/startups/Regno-photo.png';
+import RegnoPhoto from '../../assets/startups/regno-photo.png';
 import mukkoPhoto from '../../assets/startups/mukko-photo.png';
 import mhpPhoto from '../../assets/startups/mhp-photo.png';
 import rauLogo from '../../assets/startups/rau-logo.png';
-import RegnoLogo from '../../assets/startups/Regno-logo.png';
+import RegnoLogo from '../../assets/startups/regno-logo.png';
 import mukkoLogo from '../../assets/startups/mukko-logo.png';
 import mhpLogo from '../../assets/startups/mhp-logo.png';
 
