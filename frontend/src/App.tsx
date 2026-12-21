@@ -1,6 +1,7 @@
 import { BrowserRouter, Link, Route, Routes } from 'react-router';
 import Home from './pages/Home';
 import LoginPage from './pages/Login';
+import Footer from './components/Footer/Footer';
 import './App.css';
 
 function PendingPage({ title }: { title: string }) {
@@ -22,12 +23,16 @@ function App() {
           path="/forgot-password"
           element={<PendingPage title="Відновлення пароля" />}
         />
-        <Route path="/register" element={<PendingPage title="Реєстрація" />} />
+        <Route
+          path="/register"
+          element={<PendingPage title="Реєстрація" />}
+        />
         <Route
           path="*"
           element={<PendingPage title="Сторінку не знайдено" />}
         />
       </Routes>
+      <Footer />
     </BrowserRouter>
   );
 }
