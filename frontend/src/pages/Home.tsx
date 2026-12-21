@@ -5,6 +5,8 @@ import { fetchHeroContent } from '../components/Hero/hero.api';
 import { heroContent } from '../components/Hero/hero.mock';
 import type { HeroContent } from '../components/Hero/hero.mock';
 
+import CTASection from '../components/CTASection/CTASection';
+import ForWhomGrid from '../components/ForWhomGrid/ForWhomGrid';
 import WhyWorthGrid from '../components/WhyWorthGrid/WhyWorthGrid';
 
 export default function Home() {
@@ -26,6 +28,8 @@ export default function Home() {
   return (
     <main>
       <Hero content={content} />
+      <CTASection />
+      <ForWhomGrid />
       <WhyWorthGrid />
     </main>
   );
