@@ -1,0 +1,251 @@
+[
+    {
+        "model": "auth.user",
+        "pk": 1,
+        "fields": {
+            "username": "startup1",
+            "password": "!"
+        }
+    },
+    {
+        "model": "auth.user",
+        "pk": 2,
+        "fields": {
+            "username": "startup2",
+            "password": "!"
+        }
+    },
+    {
+        "model": "auth.user",
+        "pk": 3,
+        "fields": {
+            "username": "startup3",
+            "password": "!"
+        }
+    },
+    {
+        "model": "auth.user",
+        "pk": 4,
+        "fields": {
+            "username": "startup4",
+            "password": "!"
+        }
+    },
+    {
+        "model": "auth.user",
+        "pk": 5,
+        "fields": {
+            "username": "startup5",
+            "password": "!"
+        }
+    },
+    {
+        "model": "auth.user",
+        "pk": 6,
+        "fields": {
+            "username": "startup6",
+            "password": "!"
+        }
+    },
+    {
+        "model": "auth.user",
+        "pk": 7,
+        "fields": {
+            "username": "startup7",
+            "password": "!"
+        }
+    },
+    {
+        "model": "auth.user",
+        "pk": 8,
+        "fields": {
+            "username": "startup8",
+            "password": "!"
+        }
+    },
+    {
+        "model": "auth.user",
+        "pk": 9,
+        "fields": {
+            "username": "startup9",
+            "password": "!"
+        }
+    },
+    {
+        "model": "auth.user",
+        "pk": 10,
+        "fields": {
+            "username": "startup10",
+            "password": "!"
+        }
+    },
+    {
+        "model": "startups.tag",
+        "pk": 1,
+        "fields": {
+            "name": "craft"
+        }
+    },
+    {
+        "model": "startups.tag",
+        "pk": 2,
+        "fields": {
+            "name": "pottery"
+        }
+    },
+    {
+        "model": "startups.tag",
+        "pk": 3,
+        "fields": {
+            "name": "food"
+        }
+    },
+    {
+        "model": "startups.tag",
+        "pk": 4,
+        "fields": {
+            "name": "tech"
+        }
+    },
+    {
+        "model": "startups.tag",
+        "pk": 5,
+        "fields": {
+            "name": "eco"
+        }
+    },
+    {
+        "model": "startups.startupprofile",
+        "pk": 1,
+        "fields": {
+            "user": 1,
+            "company_name": "Handmade Co",
+            "description": "Woodwork and ceramics",
+            "location": "Chernivtsi",
+            "tags": [
+                1,
+                2
+            ]
+        }
+    },
+    {
+        "model": "startups.startupprofile",
+        "pk": 2,
+        "fields": {
+            "user": 2,
+            "company_name": "Tasty Bites",
+            "description": "Local street food",
+            "location": "Lviv",
+            "tags": [
+                3
+            ]
+        }
+    },
+    {
+        "model": "startups.startupprofile",
+        "pk": 3,
+        "fields": {
+            "user": 3,
+            "company_name": "Clay Studio",
+            "description": "Pottery workshops",
+            "location": "Kyiv",
+            "tags": [
+                1,
+                2
+            ]
+        }
+    },
+    {
+        "model": "startups.startupprofile",
+        "pk": 4,
+        "fields": {
+            "user": 4,
+            "company_name": "Green Roots",
+            "description": "Organic farm products",
+            "location": "Vinnytsia",
+            "tags": [
+                3,
+                5
+            ]
+        }
+    },
+    {
+        "model": "startups.startupprofile",
+        "pk": 5,
+        "fields": {
+            "user": 5,
+            "company_name": "CodeNest",
+            "description": "Web development studio",
+            "location": "Kharkiv",
+            "tags": [
+                4
+            ]
+        }
+    },
+    {
+        "model": "startups.startupprofile",
+        "pk": 6,
+        "fields": {
+            "user": 6,
+            "company_name": "Wood and Wool",
+            "description": "Handmade wooden toys",
+            "location": "Ivano-Frankivsk",
+            "tags": [
+                1
+            ]
+        }
+    },
+    {
+        "model": "startups.startupprofile",
+        "pk": 7,
+        "fields": {
+            "user": 7,
+            "company_name": "EcoPack",
+            "description": "Biodegradable packaging",
+            "location": "Dnipro",
+            "tags": [
+                5
+            ]
+        }
+    },
+    {
+        "model": "startups.startupprofile",
+        "pk": 8,
+        "fields": {
+            "user": 8,
+            "company_name": "Bean Brothers",
+            "description": "Small-batch coffee roasters",
+            "location": "Odesa",
+            "tags": [
+                3
+            ]
+        }
+    },
+    {
+        "model": "startups.startupprofile",
+        "pk": 9,
+        "fields": {
+            "user": 9,
+            "company_name": "PixelForge",
+            "description": "Indie game studio",
+            "location": "Lviv",
+            "tags": [
+                4
+            ]
+        }
+    },
+    {
+        "model": "startups.startupprofile",
+        "pk": 10,
+        "fields": {
+            "user": 10,
+            "company_name": "Leaf and Loom",
+            "description": "Natural fabrics and weaving",
+            "location": "Uzhhorod",
+            "tags": [
+                1,
+                5
+            ]
+        }
+    }
+]

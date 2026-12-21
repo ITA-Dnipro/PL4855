@@ -1,13 +1,21 @@
-import { BrowserRouter, Route, Routes, useSearchParams } from 'react-router';
+import {
+  BrowserRouter,
+  Link,
+  Route,
+  Routes,
+  useSearchParams,
+} from 'react-router';
 import Header from './components/Header/Header';
-import Hero from './components/Hero/Hero';
-import { heroContent } from './components/Hero/hero.mock';
+import Footer from './components/Footer/Footer';
+import Home from './pages/Home';
+import LoginPage from './pages/Login';
 import './App.css';
 
-function PagePlaceholder({ title }: { title: string }) {
+function PendingPage({ title }: { title: string }) {
   return (
     <main className="container">
       <h1>{title}</h1>
+      <Link to="/login">Повернутися до входу</Link>
     </main>
   );
 }
@@ -28,26 +36,43 @@ function App() {
     <BrowserRouter>
       <Header />
       <Routes>
-        <Route path="/" element={<Hero content={heroContent} />} />
-        <Route path="/about" element={<PagePlaceholder title="Про нас" />} />
+        <Route path="/" element={<Home />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/search" element={<SearchPlaceholder />} />
+        <Route
+          path="/about"
+          element={<PendingPage title="Про нас" />}
+        />
         <Route
           path="/startups"
-          element={<PagePlaceholder title="Підприємства та сектори" />}
-        />
-        <Route path="/search" element={<SearchPlaceholder />} />
-        <Route path="/login" element={<PagePlaceholder title="Увійти" />} />
-        <Route
-          path="/register"
-          element={<PagePlaceholder title="Зареєструватися" />}
+          element={<PendingPage title="Підприємства та сектори" />}
         />
         <Route
           path="/startups/:id"
-          element={<PagePlaceholder title="Підприємство" />}
+          element={<PendingPage title="Підприємство" />}
         />
-        <Route path="/dashboard" element={<PagePlaceholder title="Мій профіль" />} />
-        <Route path="/messages" element={<PagePlaceholder title="Повідомлення" />} />
-        <Route path="*" element={<PagePlaceholder title="Сторінку не знайдено" />} />
+        <Route
+          path="/forgot-password"
+          element={<PendingPage title="Відновлення пароля" />}
+        />
+        <Route
+          path="/register"
+          element={<PendingPage title="Реєстрація" />}
+        />
+        <Route
+          path="/dashboard"
+          element={<PendingPage title="Мій профіль" />}
+        />
+        <Route
+          path="/messages"
+          element={<PendingPage title="Повідомлення" />}
+        />
+        <Route
+          path="*"
+          element={<PendingPage title="Сторінку не знайдено" />}
+        />
       </Routes>
+      <Footer />
     </BrowserRouter>
   );
 }
