@@ -4,6 +4,7 @@ import type { Startup } from '../startups.types';
 import { StartupCard } from './StartupCard';
 import './StartupsGrid.css';
 import { Link } from 'react-router';
+import arrowLeft from '../../../assets/ArrowLeft.svg';
 
 const PAGE_SIZE = 4;
 export function StartupsGrid() {
@@ -66,41 +67,45 @@ export function StartupsGrid() {
   };
 
   return (
-    <section>
-      <div className="startups-grid__header">
-        <h2 className="startups-grid__heading">Нові учасники</h2>
+    <section className="startups-grid__section">
+      <div className="container startups-grid__wrapper">
+        <div className="startups-grid__header">
+          <h2 className="startups-grid__heading">Нові учасники</h2>
 
-        <Link to="/startups" className="startups-grid__view-all">
-          Всі підприємства
-          <span aria-hidden="true">→</span>
-        </Link>
-      </div>
-      <div className="startups-grid">
-        {startups.map((startup) => (
-          <StartupCard key={startup.id} startup={startup} />
-        ))}
-      </div>
-
-      {isLoading && <p>Завантаження...</p>}
-
-      {error && (
-        <div role="alert">
-          <p>{error}</p>
-          <button type="button" onClick={handleLoadMore}>
-            Спробувати ще раз
-          </button>
+          <Link to="/startups" className="startups-grid__view-all">
+            Всі підприємства
+            <span aria-hidden="true">
+              <img src={arrowLeft} alt="" aria-hidden="true" />
+            </span>
+          </Link>
         </div>
-      )}
+        <div className="startups-grid">
+          {startups.map((startup) => (
+            <StartupCard key={startup.id} startup={startup} />
+          ))}
+        </div>
 
-      {!isLoading && !error && startups.length === 0 && (
-        <p>Стартапів не знайдено.</p>
-      )}
+        {isLoading && <p>Завантаження...</p>}
 
-      {hasMore && !isLoading && !error && (
-        <button type="button" onClick={handleLoadMore}>
-          Завантажити ще
-        </button>
-      )}
+        {error && (
+          <div role="alert">
+            <p>{error}</p>
+            <button type="button" onClick={handleLoadMore}>
+              Спробувати ще раз
+            </button>
+          </div>
+        )}
+
+        {!isLoading && !error && startups.length === 0 && (
+          <p>Стартапів не знайдено.</p>
+        )}
+
+        {hasMore && !isLoading && !error && (
+          <button type="button" onClick={handleLoadMore}>
+            Завантажити ще
+          </button>
+        )}
+      </div>
     </section>
   );
 }

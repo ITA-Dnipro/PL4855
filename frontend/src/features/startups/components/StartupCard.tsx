@@ -22,7 +22,14 @@ export function StartupCard({ startup }: StartupCardProps) {
           )}
 
           <div className="startup-card__logo">
-            {startup.company_name.charAt(0)}
+            {startup.logo_url ? (
+              <img
+                src={startup.logo_url}
+                alt={`${startup.company_name} logo`}
+              />
+            ) : (
+              startup.company_name.charAt(0)
+            )}
           </div>
         </div>
 
