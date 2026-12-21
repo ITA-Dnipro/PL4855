@@ -110,7 +110,7 @@ short-lived in-memory demo session, not a real account or server session. A prod
 the backend after #21 is ready, create `frontend/.env` from `.env.example` and set:
 
 ```dotenv
-VITE_API_URL=http://localhost:8000
+VITE_API_URL=
 VITE_LOGIN_MOCK=false
 ```
 
