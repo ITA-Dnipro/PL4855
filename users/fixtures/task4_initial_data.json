@@ -1,0 +1,92 @@
+[
+  {
+    "model": "users.user",
+    "pk": 900001,
+    "fields": {
+      "email": "startup-demo@example.com",
+      "password": "!",
+      "first_name": "Demo",
+      "last_name": "Startup",
+      "role": "startup",
+      "is_active": true,
+      "is_staff": false,
+      "is_superuser": false,
+      "date_joined": "2026-12-17T00:00:00Z",
+      "last_login": null,
+      "groups": [],
+      "user_permissions": []
+    }
+  },
+  {
+    "model": "users.user",
+    "pk": 900002,
+    "fields": {
+      "email": "investor-demo@example.com",
+      "password": "!",
+      "first_name": "Demo",
+      "last_name": "Investor",
+      "role": "investor",
+      "is_active": true,
+      "is_staff": false,
+      "is_superuser": false,
+      "date_joined": "2026-12-17T00:00:00Z",
+      "last_login": null,
+      "groups": [],
+      "user_permissions": []
+    }
+  },
+  {
+    "model": "core.industry",
+    "pk": 900001,
+    "fields": {"name": "Demo technology"}
+  },
+  {
+    "model": "core.location",
+    "pk": 900001,
+    "fields": {"city": "Lviv", "region": "Lviv Oblast"}
+  },
+  {
+    "model": "startups.startupprofile",
+    "pk": 900001,
+    "fields": {
+      "user": 900001,
+      "company_name": "Demo Startup",
+      "description": "An example startup for local development.",
+      "location": "Lviv",
+      "thumbnail": null,
+      "tags": []
+    }
+  },
+  {
+    "model": "investors.investorprofile",
+    "pk": 900001,
+    "fields": {
+      "user": 900002,
+      "company_name": "Demo Investor",
+      "description": "An example investor for local development.",
+      "location": 900001,
+      "company_website": "https://example.com",
+      "logo_path": "",
+      "created_at": "2026-12-17T00:00:00Z",
+      "updated_at": "2026-12-17T00:00:00Z"
+    }
+  },
+  {
+    "model": "projects.project",
+    "pk": 900001,
+    "fields": {
+      "startup": 900001,
+      "title": "Demo Project",
+      "description": "Example project linked to the demo startup.",
+      "industry": 900001,
+      "stage": "mvp",
+      "status": "active",
+      "team_size": 5,
+      "funding_goal": "50000.00",
+      "funding_received": "10000.00",
+      "project_website": "https://example.com/project",
+      "created_at": "2026-12-17T00:00:00Z",
+      "updated_at": "2026-12-17T00:00:00Z"
+    }
+  }
+]

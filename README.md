@@ -293,20 +293,30 @@ These Dockerfiles are for local development, not production deployment.
 ## Continuous integration and code coverage
 
 The [API CI](.github/workflows/api.yml) workflow runs on every pull request and
-on pushes to `main` and `develop`. It installs `requirements.txt`, runs
-`python manage.py check`, runs the Django test suite under `coverage`, and
-uploads `coverage.xml` to [Codecov](https://codecov.io/gh/ITA-Dnipro/PL4855).
+on pushes to `main` and `develop`. It installs `requirements.txt` and
+`requirements-dev.txt`, runs `python manage.py check`, runs the test suite with
+`pytest` and `pytest-cov`, saves the coverage report as the `coverage-report`
+build artifact, and uploads `coverage.xml` to
+[Codecov](https://codecov.io/gh/ITA-Dnipro/PL4855).
 
 The Codecov upload uses the `CODECOV_TOKEN` repository secret (Settings → Secrets and variables → Actions). Never commit the token.
 
-### Running coverage locally
+### Running tests and coverage locally
 
 ```bash
-pip install coverage
+pip install -r requirements.txt -r requirements-dev.txt
 export DJANGO_SECRET_KEY=local-dev-secret-key   # PowerShell: $env:DJANGO_SECRET_KEY="..."
-coverage run manage.py test
-coverage report
+pytest                        # all tests
+pytest -m models              # only model tests (markers: models, api)
+scripts/run_coverage.sh       # PowerShell: .\scripts\run_coverage.ps1
 ```
+
+`run_coverage` prints a summary with missing lines and writes `coverage.xml`
+and `htmlcov/index.html`. It sets a local `DJANGO_SECRET_KEY` if none is set.
+
+Tests live in each app's `tests.py` and in the top-level `tests/` folder
+(`test_*.py`). The pytest settings and markers are in `pyproject.toml`.
+Unknown markers fail the run (`--strict-markers`), so register new ones there.
 
 Coverage settings (sources and excluded files) are in `pyproject.toml`.
 

@@ -73,3 +73,67 @@ export default defineConfig([
 ])
 
 ```
+
+## Login page (#25)
+
+Open `/login` after starting Vite. Both startup and investor accounts use the
+same email/password form (no role dropdown; the backend determines the role).
+The form validates required fields, email format and an eight-character minimum
+password. It handles 401, 429/423, and network/server errors.
+
+```sh
+npm ci
+npm run dev
+npm test
+npm run lint
+npm run build
+```
+
+Use Node.js 24.15+ on the Node 24 release line for the installed test dependencies
+(or a compatible version per package engine requirements).
+
+### Demo login
+
+The dev server uses a local mock by default, not a real user database. Use
+these **synthetic demo credentials** to test the UI:
+
+| Email | Password | Result |
+| --- | --- | --- |
+| startup@example.com | DemoPass123! | Startup demo success |
+| investor@example.com | DemoPass123! | Investor demo success |
+| wrong@example.com | DemoPass123! | 401 |
+| locked@example.com | DemoPass123! | 429 |
+| error@example.com | DemoPass123! | 503 |
+
+No password or token is saved in local/session storage. The mock never creates a
+real session. A production build defaults to the real transport. To test against
+the backend after #21 is ready, create `frontend/.env` from `.env.example` and set:
+
+```dotenv
+VITE_API_URL=http://localhost:8000
+VITE_LOGIN_MOCK=false
+```
+
+Restart Vite. The real adapter sends `POST /api/auth/login/` with JSON
+`{email, password}` and includes cookies if applicable. It maps response codes
+to the UI states. Coordinate authentication response/cookie/CORS settings with
+the backend team. Do not send the demo credentials to the real endpoint.
+
+### Integration with the shared layout and auth
+
+The supplied develop snapshot still had the Vite starter app and empty page
+files. The route currently renders the standalone login page. Once the shared
+layout PRs are merged, keep the team's Header, Footer, existing routes and
+styles; import `LoginPage` from `./pages/Login` and mount it at `/login` inside
+the existing router. The login form's submit button also uses the shared
+`btn` class where present.
+
+`/forgot-password` and `/register` link to temporary pages in the starter
+router; the real flows belong to separate issues. Replace those temporary
+routes with the team's implementations, rather than creating duplicates.
+
+Issue #26 owns authenticated state, token persistence, token refresh and
+protected routes. Pass an `onAuthenticated(data, rememberMe)` callback to
+`LoginPage` to hand over the login response and the checkbox preference.
+Until #26 is integrated, success is shown inline; no authenticated session or
+redirect is simulated.
