@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import './Header.css'
+import AuthActions from '../../features/auth/AuthActions'
 
 export default function Header() {
   const [query, setQuery] = useState('')
@@ -58,13 +59,7 @@ export default function Header() {
           </button>
         </form>
 
-        {/* Logged-out placeholder until the shared Auth context is available. */}
-        <div className="site-header__auth">
-          <Link to="/login">Увійти</Link>
-          <Link className="btn" to="/register">
-            Зареєструватися
-          </Link>
-        </div>
+        <AuthActions />
       </div>
     </header>
   )

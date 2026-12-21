@@ -1,0 +1,30 @@
+.auth-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px clamp(12px, 1.8vw, 26px);
+  min-width: 0;
+}
+
+.auth-actions a:not(.btn) {
+  color: inherit;
+  white-space: nowrap;
+}
+
+.auth-actions button {
+  cursor: pointer;
+}
+
+.auth-actions__email {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.auth-actions [role="status"] {
+  flex-basis: 100%;
+  font-size: 13px;
+  color: #b42318;
+}

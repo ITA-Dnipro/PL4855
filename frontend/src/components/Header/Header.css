@@ -20,8 +20,7 @@
   white-space: nowrap;
 }
 
-.site-header__nav,
-.site-header__auth {
+.site-header__nav {
   display: flex;
   align-items: center;
   gap: clamp(12px, 1.8vw, 26px);
