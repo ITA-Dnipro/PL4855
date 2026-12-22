@@ -8,7 +8,9 @@ import {
 import Header from './components/Header/Header';
 import Footer from './components/Footer/Footer';
 import Home from './pages/Home';
-import LoginPage from './pages/Login';
+import AuthLoginPage from './features/auth/AuthLoginPage';
+import AuthProvider from './features/auth/AuthProvider';
+import ProtectedRoute from './features/auth/ProtectedRoute';
 import Register from './pages/Register';
 import './App.css';
 
@@ -35,10 +37,11 @@ function SearchPlaceholder() {
 function App() {
   return (
     <BrowserRouter>
-      <Header />
-      <Routes>
+      <AuthProvider>
+        <Header />
+        <Routes>
         <Route path="/" element={<Home />} />
-        <Route path="/login" element={<LoginPage />} />
+        <Route path="/login" element={<AuthLoginPage />} />
         <Route path="/search" element={<SearchPlaceholder />} />
         <Route
           path="/about"
@@ -57,20 +60,31 @@ function App() {
           element={<PendingPage title="Відновлення пароля" />}
         />
         <Route path="/register" element={<Register />} />
-        <Route
-          path="/dashboard"
-          element={<PendingPage title="Мій профіль" />}
-        />
-        <Route
-          path="/messages"
-          element={<PendingPage title="Повідомлення" />}
-        />
+        <Route element={<ProtectedRoute />}>
+          <Route
+            path="/dashboard"
+            element={
+              <main className="container">
+                <h1>Мій профіль</h1>
+              </main>
+            }
+          />
+          <Route
+            path="/messages"
+            element={
+              <main className="container">
+                <h1>Повідомлення</h1>
+              </main>
+            }
+          />
+        </Route>
         <Route
           path="*"
           element={<PendingPage title="Сторінку не знайдено" />}
         />
-      </Routes>
-      <Footer />
+        </Routes>
+        <Footer />
+      </AuthProvider>
     </BrowserRouter>
   );
 }
