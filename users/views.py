@@ -4,6 +4,7 @@ from rest_framework.views import APIView
 from rest_framework import status
 from rest_framework.response import Response
 from users.serializers import RegisterSerializer
+from users.models import User
 
 
 class RegisterView(APIView):
@@ -12,4 +13,10 @@ class RegisterView(APIView):
     def post(self, request):
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        exists = User.objects.filter(email__iexact=data["email"]).exists()
+
+        if not exists:
+            User.objects.create_user(email=data["email"], password=data["password"], role=data["role"], is_active=False)
+        
         return Response({"detail": "Confirmation message has been sent to your email address."}, status=status.HTTP_201_CREATED)
