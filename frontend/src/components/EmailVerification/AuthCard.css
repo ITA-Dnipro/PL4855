@@ -1,0 +1,40 @@
+/* Shared shell for auth pages. Sizes and colours follow Login.css. */
+#root:has(.auth-page) {
+  border-inline: 0;
+}
+
+.auth-page {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 112px 24px;
+  background: #f6f3eb;
+  color: #171717;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 544px;
+  background: #fff;
+  border-radius: 3px;
+}
+
+.auth-card__header {
+  margin: 0;
+  padding: 16px 22px;
+  border-bottom: 1px solid #f0f0f0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.auth-card__body {
+  padding: 22px;
+}
+
+.auth-card__footer {
+  padding: 10px 22px;
+  border-top: 1px solid #f0f0f0;
+}

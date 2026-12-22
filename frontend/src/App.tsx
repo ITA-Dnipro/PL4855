@@ -12,6 +12,7 @@ import AuthLoginPage from './features/auth/AuthLoginPage';
 import AuthProvider from './features/auth/AuthProvider';
 import ProtectedRoute from './features/auth/ProtectedRoute';
 import Register from './pages/Register';
+import VerifyEmailNotice from './components/EmailVerification/VerifyEmailNotice';
 import './App.css';
 
 function PendingPage({ title }: { title: string }) {
@@ -60,6 +61,7 @@ function App() {
           element={<PendingPage title="Відновлення пароля" />}
         />
         <Route path="/register" element={<Register />} />
+        <Route path="/verify-email" element={<VerifyEmailNotice />} />
         <Route element={<ProtectedRoute />}>
           <Route
             path="/dashboard"
