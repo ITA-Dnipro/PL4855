@@ -107,6 +107,43 @@ Messaging and notifications are planned for future sprints.
 - Regular feedback from both user groups (startups and investors) should be incorporated.
 
 
+## Password reset API
+
+### Request a reset link
+
+`POST /api/auth/password-reset/` (no authentication required)
+
+```json
+{ "email": "user@example.com" }
+```
+
+| Status | When |
+| --- | --- |
+| `200` | The email is valid. The response is the same whether or not the account exists. |
+| `400` | The email is missing or has an invalid format. |
+| `429` | More than 5 requests per hour from one IP address. |
+
+Response `200`:
+
+```json
+{ "detail": "If the email exists, you will receive reset instructions." }
+```
+
+If the account exists, the user receives an email with this link:
+
+```text
+{FRONTEND_URL}/reset-password?uid=<uid>&token=<token>
+```
+
+- `uid` is the user ID encoded in base64.
+- `token` is valid for 1 hour and stops working after the password is changed.
+
+Settings in `project/settings.py`: `FRONTEND_URL`, `PASSWORD_RESET_TIMEOUT` and
+`DEFAULT_THROTTLE_RATES["password_reset"]`.
+
+In local development emails are not actually sent: they are printed in the
+terminal where `runserver` is running.
+
 ## Code Quality and Development Tools
 
 ### Python Tools
