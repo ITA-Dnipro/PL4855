@@ -8,6 +8,7 @@ import type { HeroContent } from '../components/Hero/hero.mock';
 import CTASection from '../components/CTASection/CTASection';
 import ForWhomGrid from '../components/ForWhomGrid/ForWhomGrid';
 import WhyWorthGrid from '../components/WhyWorthGrid/WhyWorthGrid';
+import { StartupsGrid } from '../features/startups/components/StartupsGrid';
 
 export default function Home() {
   const [content, setContent] = useState<HeroContent>(heroContent);
@@ -28,6 +29,7 @@ export default function Home() {
   return (
     <main>
       <Hero content={content} />
+      <StartupsGrid />
       <CTASection />
       <ForWhomGrid />
       <WhyWorthGrid />
