@@ -116,6 +116,7 @@ REST_FRAMEWORK = {
     ],
     "DEFAULT_THROTTLE_RATES": {
         "password_reset": "5/hour",
+        "password_reset_email": "5/hour",
     },
 }
 

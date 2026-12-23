@@ -121,7 +121,7 @@ Messaging and notifications are planned for future sprints.
 | --- | --- |
 | `200` | The email is valid. The response is the same whether or not the account exists. |
 | `400` | The email is missing or has an invalid format. |
-| `429` | More than 5 requests per hour from one IP address. |
+| `429` | More than 5 requests per hour from one IP address or for one email. |
 
 Response `200`:
 
@@ -139,7 +139,11 @@ If the account exists, the user receives an email with this link:
 - `token` is valid for 1 hour and stops working after the password is changed.
 
 Settings in `project/settings.py`: `FRONTEND_URL`, `PASSWORD_RESET_TIMEOUT` and
-`DEFAULT_THROTTLE_RATES["password_reset"]`.
+`DEFAULT_THROTTLE_RATES` (`password_reset` is the limit per IP address,
+`password_reset_email` is the limit per email).
+
+Each issued token is recorded in the `password_reset_audit` table: only the user
+and the time, never the token itself.
 
 In local development emails are not actually sent: they are printed in the
 terminal where `runserver` is running.

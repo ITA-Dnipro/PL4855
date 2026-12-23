@@ -8,13 +8,14 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from .models import User
+from .models import PasswordResetAudit, User
 from .serializers import PasswordResetRequestSerializer
+from .throttles import PasswordResetEmailThrottle
 
 
 class PasswordResetRequestView(APIView):
     permission_classes = [AllowAny]
-    throttle_classes = [ScopedRateThrottle]
+    throttle_classes = [ScopedRateThrottle, PasswordResetEmailThrottle]
     throttle_scope = "password_reset"
 
     def post(self, request):
@@ -26,6 +27,7 @@ class PasswordResetRequestView(APIView):
 
         if user:
             token = PasswordResetTokenGenerator().make_token(user)
+            PasswordResetAudit.objects.create(user=user)
             uid = urlsafe_base64_encode(force_bytes(user.pk))
             link = f"{settings.FRONTEND_URL}/reset-password?uid={uid}&token={token}"
             send_mail(

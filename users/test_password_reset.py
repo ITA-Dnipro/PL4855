@@ -8,6 +8,8 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils.http import urlsafe_base64_decode
 
+from .models import PasswordResetAudit
+
 User = get_user_model()
 
 
@@ -65,12 +67,44 @@ class PasswordResetRequestTests(TestCase):
             default_token_generator.check_token(self.user, params["token"][0])
         )
 
-    def test_sixth_request_is_throttled(self):
-        for _ in range(5):
-            response = self.client.post(self.url, {"email": "olya@example.com"})
+    def test_audit_record_is_created_only_for_known_email(self):
+        self.client.post(self.url, {"email": "nobody@example.com"})
+        self.assertEqual(PasswordResetAudit.objects.count(), 0)
+
+        self.client.post(self.url, {"email": "olya@example.com"})
+
+        audit = PasswordResetAudit.objects.get()
+        self.assertEqual(audit.user, self.user)
+        self.assertIsNotNone(audit.created_at)
+
+    def test_sixth_request_from_same_ip_is_throttled(self):
+        for number in range(5):
+            response = self.client.post(self.url, {"email": f"u{number}@example.com"})
             self.assertEqual(response.status_code, 200)
 
         response = self.client.post(self.url, {"email": "olya@example.com"})
 
         self.assertEqual(response.status_code, 429)
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_sixth_request_for_same_email_is_throttled(self):
+        for email in ("olya@example.com", "nobody@example.com"):
+            with self.subTest(email=email):
+                cache.clear()
+                for number in range(5):
+                    response = self.client.post(
+                        self.url, {"email": email}, REMOTE_ADDR=f"10.0.0.{number}"
+                    )
+                    self.assertEqual(response.status_code, 200)
+
+                response = self.client.post(
+                    self.url, {"email": email.upper()}, REMOTE_ADDR="10.0.0.99"
+                )
+
+                self.assertEqual(response.status_code, 429)
         self.assertEqual(len(mail.outbox), 5)
+
+    def test_list_instead_of_object_returns_400(self):
+        response = self.client.post(self.url, [], content_type="application/json")
+
+        self.assertEqual(response.status_code, 400)
