@@ -119,8 +119,12 @@ REST_FRAMEWORK = {
         "rest_framework.permissions.AllowAny",
     ],
     "DEFAULT_THROTTLE_RATES": {
+        "password_reset": "5/hour",
+        "password_reset_email": "5/hour",
         "login": "10/minute",
     },
+    # Ignore X-Forwarded-For: the client can fake it to avoid the IP limit.
+    # Behind a proxy, set this to the number of trusted proxies.
     "NUM_PROXIES": 0,
 }
 
@@ -164,6 +168,9 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = "static/"
+
+FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173")
+PASSWORD_RESET_TIMEOUT = 60 * 60
 
 
 # Email

@@ -9,3 +9,7 @@ class LoginSerializer(serializers.Serializer):
         style={"input_type": "password"},
     )
     remember = serializers.BooleanField(default=False)
+
+
+class PasswordResetRequestSerializer(serializers.Serializer):
+    email = serializers.EmailField()
