@@ -40,6 +40,9 @@ class Project(models.Model):
     )
     currency = models.CharField(max_length=3, default="UAH")
     tags = models.ManyToManyField("startups.Tag", related_name="projects", blank=True)
+    viewers = models.ManyToManyField(
+        settings.AUTH_USER_MODEL, related_name="shared_projects", editable=False
+    )
     visibility = models.CharField(
         max_length=10, choices=Visibility.choices, default=Visibility.PUBLIC
     )
@@ -175,4 +178,20 @@ class ProjectAudit(models.Model):
         ordering = ("-timestamp", "-pk")
         indexes = [
             models.Index(fields=("project", "-timestamp"), name="project_audit_time")
+        ]
+
+
+class StartupProjectAdmin(models.Model):
+    startup = models.ForeignKey(
+        "startups.StartupProfile",
+        on_delete=models.CASCADE,
+        related_name="project_admins",
+    )
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=("startup", "user"), name="unique_startup_project_admin"
+            ),
         ]
