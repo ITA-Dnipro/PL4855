@@ -6,6 +6,7 @@ from rest_framework.response import Response
 from users.serializers import RegisterSerializer
 from users.models import User
 from startups.models import StartupProfile
+from investors.models import InvestorProfile
 
 
 class RegisterView(APIView):
@@ -22,6 +23,8 @@ class RegisterView(APIView):
 
             if user.role == User.Role.STARTUP:
                 StartupProfile.objects.create(user=user, company_name=data["company_name"], description=data["description"], location=data["location"])
+            elif user.role == User.Role.INVESTOR:
+                InvestorProfile.objects.create(user=user, location=data["location_id"])
 
         
         
