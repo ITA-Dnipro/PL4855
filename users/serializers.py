@@ -1,6 +1,7 @@
 from rest_framework import serializers
 from users.models import User
 from django.contrib.auth.password_validation import validate_password as django_validate_password
+from core.models import Location
 
 class RegisterSerializer(serializers.Serializer):
     email = serializers.EmailField(required=True)
@@ -9,6 +10,7 @@ class RegisterSerializer(serializers.Serializer):
     company_name = serializers.CharField(required=False, max_length=50)
     description = serializers.CharField(required=False)
     location = serializers.CharField(required=False, max_length=50)
+    location_id = serializers.PrimaryKeyRelatedField(required=False, queryset=Location.objects.all())
 
 
     def validate_password(self, value):
@@ -17,13 +19,15 @@ class RegisterSerializer(serializers.Serializer):
         return value
 
     def validate(self, attrs):
+        errors = {}
         if attrs["role"] == User.Role.STARTUP:
             required = ["company_name", "description", "location"]
-            errors = {}
+        elif attrs["role"] == User.Role.INVESTOR:
+            required = ["location_id"]
 
-            for field in required:
-                if not attrs.get(field):
-                    errors[field] = "This field is required."
-            if errors:
-                raise serializers.ValidationError(errors)
+        for field in required:
+            if not attrs.get(field):
+                errors[field] = "This field is required."
+        if errors:
+            raise serializers.ValidationError(errors)
         return attrs
