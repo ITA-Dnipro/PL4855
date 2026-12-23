@@ -140,7 +140,8 @@ If the account exists, the user receives an email with this link:
 
 Settings in `project/settings.py`: `FRONTEND_URL`, `PASSWORD_RESET_TIMEOUT` and
 `DEFAULT_THROTTLE_RATES` (`password_reset` is the limit per IP address,
-`password_reset_email` is the limit per email).
+`password_reset_email` is the limit per email). `FRONTEND_URL` can be set with an
+environment variable, the default is `http://localhost:5173`.
 
 Each issued token is recorded in the `password_reset_audit` table: only the user
 and the time, never the token itself.

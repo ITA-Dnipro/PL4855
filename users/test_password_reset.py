@@ -1,3 +1,5 @@
+import base64
+from unittest import mock
 from urllib.parse import parse_qs, urlparse
 
 from django.contrib.auth import get_user_model
@@ -86,6 +88,39 @@ class PasswordResetRequestTests(TestCase):
 
         self.assertEqual(response.status_code, 429)
         self.assertEqual(len(mail.outbox), 0)
+
+    def test_ip_limit_ignores_forwarded_header(self):
+        for number in range(6):
+            response = self.client.post(
+                self.url,
+                {"email": f"u{number}@example.com"},
+                HTTP_X_FORWARDED_FOR=f"10.0.0.{number}",
+            )
+
+        self.assertEqual(response.status_code, 429)
+
+    def test_ip_limit_is_shared_with_authenticated_requests(self):
+        credentials = base64.b64encode(b"olya@example.com:ExamplePass123!").decode()
+        for number in range(5):
+            self.client.post(
+                self.url,
+                {"email": f"u{number}@example.com"},
+                HTTP_AUTHORIZATION=f"Basic {credentials}",
+            )
+
+        response = self.client.post(self.url, {"email": "olya@example.com"})
+
+        self.assertEqual(response.status_code, 429)
+
+    def test_email_error_does_not_change_response(self):
+        unknown = self.client.post(self.url, {"email": "nobody@example.com"})
+
+        with mock.patch("users.views.send_mail", side_effect=OSError):
+            with self.assertLogs("users.views", level="ERROR"):
+                known = self.client.post(self.url, {"email": "olya@example.com"})
+
+        self.assertEqual(known.status_code, 200)
+        self.assertEqual(known.json(), unknown.json())
 
     def test_sixth_request_for_same_email_is_throttled(self):
         for email in ("olya@example.com", "nobody@example.com"):

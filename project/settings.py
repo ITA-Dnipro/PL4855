@@ -118,6 +118,9 @@ REST_FRAMEWORK = {
         "password_reset": "5/hour",
         "password_reset_email": "5/hour",
     },
+    # Ignore X-Forwarded-For: the client can fake it to avoid the IP limit.
+    # Behind a proxy, set this to the number of trusted proxies.
+    "NUM_PROXIES": 0,
 }
 
 # Password validation
@@ -156,7 +159,7 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 
-FRONTEND_URL = "http://localhost:5173"
+FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173")
 PASSWORD_RESET_TIMEOUT = 60 * 60
 
 
