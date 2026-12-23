@@ -31,9 +31,10 @@ class AuthViewSet(viewsets.GenericViewSet):
         data = serializer.validated_data
 
         email = get_user_model().objects.normalize_email(data["email"])
-        failures_key = f"login-failures:{email}"
-        failures = cache.get(failures_key, 0)
-        if failures >= LOGIN_MAX_FAILED_ATTEMPTS:
+        attempts_key = f"login-attempts:{email}"
+        cache.add(attempts_key, 0, LOGIN_LOCKOUT_SECONDS)
+        attempts = cache.incr(attempts_key)
+        if attempts > LOGIN_MAX_FAILED_ATTEMPTS:
             return Response(
                 {"detail": "Too many failed login attempts. Try again later."},
                 status=status.HTTP_429_TOO_MANY_REQUESTS,
@@ -41,12 +42,12 @@ class AuthViewSet(viewsets.GenericViewSet):
 
         user = authenticate(request, email=email, password=data["password"])
         if user is None:
-            cache.set(failures_key, failures + 1, LOGIN_LOCKOUT_SECONDS)
+            cache.touch(attempts_key, LOGIN_LOCKOUT_SECONDS)
             return Response(
                 {"detail": "Invalid email or password."},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
-        cache.delete(failures_key)
+        cache.delete(attempts_key)
 
         refresh = RefreshToken.for_user(user)
         if data["remember"]:

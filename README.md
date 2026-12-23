@@ -326,8 +326,9 @@ Possible errors:
   the same answer.
 - `429` means too many attempts. After 5 failed logins with the same email, that
   email is locked for 15 minutes, even with the correct password. On top of that,
-  one IP address can send at most 10 login requests per minute, and the
-  `Retry-After` header tells you how many seconds to wait.
+  one IP address can send at most 10 login requests per minute. For this IP
+  limit the `Retry-After` header tells you how many seconds to wait. The lockout
+  response has no `Retry-After`, just try again after 15 minutes.
 
 To try it locally:
 

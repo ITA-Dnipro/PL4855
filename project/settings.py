@@ -121,6 +121,7 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "login": "10/minute",
     },
+    "NUM_PROXIES": 0,
 }
 
 SIMPLE_JWT = {

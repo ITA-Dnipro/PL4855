@@ -130,3 +130,23 @@ class LoginTests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
         self.assertIn("Retry-After", response.headers)
+
+    def test_fake_forwarded_ip_does_not_bypass_limit(self):
+        rate = settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]["login"]
+        limit = int(rate.split("/")[0])
+        for i in range(limit):
+            self.client.post(
+                self.url,
+                {"email": f"user{i}@example.com", "password": WRONG_PASSWORD},
+                format="json",
+                HTTP_X_FORWARDED_FOR=f"10.0.0.{i}",
+            )
+
+        response = self.client.post(
+            self.url,
+            {"email": EMAIL, "password": PASSWORD},
+            format="json",
+            HTTP_X_FORWARDED_FOR="10.0.0.99",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
