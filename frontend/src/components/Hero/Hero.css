@@ -32,9 +32,8 @@
 
   line-height: 0;
 }
-.hero-section__image-wrapper::after {
+.hero-section__image-label {
   position: absolute;
-  content: '';
   bottom: 5px;
   left: 5px;
   font-family: Geologica;
@@ -72,11 +71,7 @@
   width: 28.655%;
   height: 60.7%;
 }
-.hero-section__image-wrapper:nth-child(1)::after {
-  content: 'Виноробство';
-  left: initial;
-  right: 5px;
-}
+
 .hero-section__image-wrapper:nth-child(1) .hero-section__image-box {
   height: 87%;
   top: -5%;
@@ -105,9 +100,7 @@
   width: 30.556%;
   height: 33.333%;
 }
-.hero-section__image-wrapper:nth-child(2)::after {
-  content: 'Доставка';
-}
+
 .hero-section__image-wrapper:nth-child(2) .hero-section__image-box {
   height: 95%;
   top: 5%;
@@ -121,9 +114,7 @@
   width: 30.409%;
   height: 55.761%;
 }
-.hero-section__image-wrapper:nth-child(3)::after {
-  content: 'Сироварня';
-}
+
 .hero-section__image-wrapper:nth-child(3) .hero-section__image-box {
   height: 85%;
   top: 10%;
@@ -137,13 +128,15 @@
   width: 26.029%;
   height: 42.181%;
 }
-.hero-section__image-wrapper:nth-child(4)::after {
-  content: 'упаковка';
-}
+
 .hero-section__image-wrapper:nth-child(4) .hero-section__image-box {
   height: 100%;
   width: 95%;
   top: -5%;
   left: -10%;
   transform: rotate(2.27deg);
+}
+.hero-section__image-wrapper:nth-child(1) .hero-section__image-label {
+  left: initial;
+  right: 5px;
 }

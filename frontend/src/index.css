@@ -1,12 +1,10 @@
-@import url('https://fonts.googleapis.com/css2?family=Geologica:wght,CRSV@100..900,0&family=Inter:opsz,wght@14..32,100..900&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Roboto:ital,wght@0,100..900;1,100..900&display=swap');
-
 :root {
   --bg-color: #fff;
   --primary-bg-color: #b4d27a;
   --secondary-bg-color: #f9f5ec;
   --text-color: #000;
   --radius: 8px;
-  --font: system-ui, 'Geologica', Roboto, sans-serif;
+  --font: 'Geologica', system-ui, sans-serif;
 
   font: 14px/120% var(--font);
   letter-spacing: 0px;
