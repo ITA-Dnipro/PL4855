@@ -47,6 +47,17 @@ test('homepage displays all five sections and loads eight startup cards', async 
     const url = new URL(route.request().url());
     const currentPage = Number(url.searchParams.get('page'));
 
+    if (currentPage !== 1 && currentPage !== 2) {
+      await route.fulfill({
+        status: 400,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          detail: `Unexpected page: ${currentPage}`,
+        }),
+      });
+      return;
+    }
+
     const results =
       currentPage === 1
         ? [1, 2, 3, 4].map(createStartup)
@@ -95,8 +106,20 @@ test('homepage displays all five sections and loads eight startup cards', async 
   ).toBeVisible();
   await expect(whyWorthSection.locator('.why-worth__card')).toHaveCount(1);
 
+  // Prepare to verify the second-page API request.
+  const secondPageRequest = page.waitForRequest((request) => {
+    const url = new URL(request.url());
+
+    return (
+      url.pathname === '/api/startups/' && url.searchParams.get('page') === '2'
+    );
+  });
+
   // Load the second page of startups.
   await page.getByRole('button', { name: /Завантажити ще/i }).click();
+
+  // Verify that the frontend requested page 2.
+  await secondPageRequest;
 
   // Verify that eight startup cards are displayed.
   await expect(startupCards).toHaveCount(8);

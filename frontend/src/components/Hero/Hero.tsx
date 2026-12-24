@@ -15,14 +15,17 @@ export default function Hero({ content }: { content: HeroContent }) {
         </div>
         <div className="hero-section__images">
           {content.hero_images.map((image, index) => (
-            <div key={image} className="hero-section__image-wrapper">
+            <div key={image.src} className="hero-section__image-wrapper">
               <div className="hero-section__image-box"></div>
+
               <img
-                src={image}
-                alt={`Hero ${index + 1}`}
+                src={image.src}
+                alt={image.alt}
                 loading={index === 0 ? 'eager' : 'lazy'}
                 fetchPriority={index === 0 ? 'high' : 'auto'}
               />
+
+              <span className="hero-section__image-label">{image.label}</span>
             </div>
           ))}
         </div>
