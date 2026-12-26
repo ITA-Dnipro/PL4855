@@ -7,7 +7,7 @@ from users.serializers import RegisterSerializer
 from users.models import User
 from startups.models import StartupProfile
 from investors.models import InvestorProfile
-
+from users.services import send_verification_email
 
 class RegisterView(APIView):
     permission_classes = [AllowAny]
@@ -21,10 +21,14 @@ class RegisterView(APIView):
         if not exists:
             user = User.objects.create_user(email=data["email"], password=data["password"], role=data["role"], is_active=False)
 
+
             if user.role == User.Role.STARTUP:
                 StartupProfile.objects.create(user=user, company_name=data["company_name"], description=data["description"], location=data["location"])
             elif user.role == User.Role.INVESTOR:
                 InvestorProfile.objects.create(user=user, location=data["location_id"])
+                        
+            send_verification_email(user)
+                
 
         
         
