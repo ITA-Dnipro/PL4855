@@ -8,9 +8,9 @@ function base () {
 }
 
 export const resendVerificationFetch = async (email: string): Promise<ResendResult> => {
-    base()
+    const resultBase = base()
     try {
-        const response = await fetch(`${base}/api/auth/resend-verification/`, {
+        const response = await fetch(`${resultBase}/api/auth/resend-verification/`, {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({email})
@@ -22,10 +22,10 @@ export const resendVerificationFetch = async (email: string): Promise<ResendResu
     }
 }
 
-export const verifyEnail = async (token: string): Promise<VerificationResult> => {
-    base()
+export const verifyEmail = async (token: string): Promise<VerificationResult> => {
+    const resultBase = base()
     try {
-        const response = await fetch(`${base}/api/auth/verify-email/`, {
+        const response = await fetch(`${resultBase}/api/auth/verify-email/`, {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({token})

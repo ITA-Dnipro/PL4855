@@ -13,8 +13,10 @@ import AuthProvider from './features/auth/AuthProvider';
 import ProtectedRoute from './features/auth/ProtectedRoute';
 import Register from './pages/Register';
 import VerifyEmailNotice from './components/EmailVerification/VerifyEmailNotice';
-import './App.css';
 import ResendVerification from "./components/EmailVerification/ResendVerification.tsx";
+import VerifyEmailConfirm from './components/EmailVerification/VerifyEmailConfirm.tsx';
+import './App.css';
+
 
 function PendingPage({ title }: { title: string }) {
   return (
@@ -63,6 +65,7 @@ function App() {
         />
         <Route path="/register" element={<Register />} />
         <Route path="/verify-email" element={<VerifyEmailNotice />} />
+          <Route path="/verify-email/confirm" element={<VerifyEmailConfirm />} />
           <Route path="/resend-verification" element={<ResendVerification />} />
         <Route element={<ProtectedRoute />}>
           <Route
