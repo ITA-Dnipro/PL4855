@@ -1,12 +1,13 @@
-from django.core.signing import TimestampSigner, BadSignature
-
+from django.core.signing import BadSignature, TimestampSigner
 
 signer = TimestampSigner()
+
 
 def create_verification_token(user):
     token = signer.sign(str(user.pk))
 
     return token
+
 
 def verify_token(token):
     try:

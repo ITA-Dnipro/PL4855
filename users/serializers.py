@@ -1,7 +1,11 @@
+from django.contrib.auth.password_validation import (
+    validate_password as django_validate_password,
+)
 from rest_framework import serializers
-from users.models import User
-from django.contrib.auth.password_validation import validate_password as django_validate_password
+
 from core.models import Location
+from users.models import User
+
 
 class RegisterSerializer(serializers.Serializer):
     email = serializers.EmailField(required=True)
@@ -10,12 +14,13 @@ class RegisterSerializer(serializers.Serializer):
     company_name = serializers.CharField(required=False, max_length=50)
     description = serializers.CharField(required=False)
     location = serializers.CharField(required=False, max_length=50)
-    location_id = serializers.PrimaryKeyRelatedField(required=False, queryset=Location.objects.all())
-
+    location_id = serializers.PrimaryKeyRelatedField(
+        required=False, queryset=Location.objects.all()
+    )
 
     def validate_password(self, value):
         django_validate_password(value)
-        
+
         return value
 
     def validate(self, attrs):
