@@ -15,7 +15,7 @@ export default function AuthCard({title, titleId, children, footer}: AuthCardPro
            <section className="auth-card" aria-labelledby={titleId}>
                <h1 className="auth-card__header" id={titleId}>{title}</h1>
                <div className='auth-card__body'>{children}</div>
-               {footer && <div className="auth-card__footer btn" >{footer}</div>}
+               {footer && <div className="auth-card__footer" >{footer}</div>}
            </section>
        </main>
    )

@@ -1,0 +1,7 @@
+.verify-email-notice__link {
+    font-weight: 700;
+}
+
+.verify-email-notice__link:hover {
+    text-decoration: underline;
+}
