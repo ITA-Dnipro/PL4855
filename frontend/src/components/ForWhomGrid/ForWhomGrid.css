@@ -1,0 +1,77 @@
+.for-whom-grid {
+    background-color: var(--secondary-bg-color);
+    padding-block: 80px;
+}
+
+.for-whom-grid__title {
+    margin: 0 0 40px;
+    text-align: center;
+    font-weight: 800;
+}
+
+.for-whom-grid__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 30px;
+}
+
+@media (max-width: 1200px) {
+    .for-whom-grid__list {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+@media (max-width: 900px) {
+    .for-whom-grid__list {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+.for-whom-grid__card {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    min-height: 102px;
+    padding: 18px;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    border-radius: 6px;
+    transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+}
+
+.for-whom-grid__card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+.for-whom-grid__icon {
+    flex: 0 0 auto;
+    width: 28px;
+    height: 28px;
+}
+
+.for-whom-grid__card-title {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+@media (max-width: 600px) {
+    .for-whom-grid {
+        padding-block: 56px;
+    }
+
+    .for-whom-grid__title {
+        font-size: 30px;
+        margin-bottom: 28px;
+    }
+
+    .for-whom-grid__list {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+}

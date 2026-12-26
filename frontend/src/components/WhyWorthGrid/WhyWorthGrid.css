@@ -1,0 +1,51 @@
+.why-worth {
+  padding: 48px 32px;
+  background: var(--bg-color, #fff);
+  font-family: var(--font, system-ui, sans-serif);
+}
+
+.why-worth__title {
+  margin: 0 0 32px;
+  text-align: center;
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--text-color, #000);
+}
+
+.why-worth__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  max-width: 1040px;
+  margin: 0 auto;
+}
+
+.why-worth__card {
+  padding: 20px 24px;
+  border-radius: var(--radius, 8px);
+  background: var(--secondary-bg-color, #f9f5ec);
+  text-align: left;
+}
+
+.why-worth__card:focus-visible {
+  outline: 3px solid var(--primary-bg-color, #b4d27a);
+}
+
+.why-worth__loading {
+  text-align: center;
+  color: #6b6b6b;
+}
+
+.why-worth__card-title {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-color, #000);
+}
+
+.why-worth__card-desc {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #6b6b6b;
+}

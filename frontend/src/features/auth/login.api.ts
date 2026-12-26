@@ -16,6 +16,7 @@ export async function login(
   base: string,
   transport: LoginTransport = fetch,
   signal?: AbortSignal,
+  remember = false,
 ): Promise<LoginResult> {
   try {
     const response = await transport(loginUrl(base), {
@@ -25,6 +26,7 @@ export async function login(
       body: JSON.stringify({
         email: credentials.email.trim(),
         password: credentials.password,
+        remember,
       }),
       signal,
     })
@@ -35,7 +37,7 @@ export async function login(
     }
     if (!response.ok) return { ok: false, reason: 'unavailable' }
 
-    // #26 will own this payload and session persistence. Never store or log tokens here.
+    // The AuthProvider validates and owns this response. Never log credentials or tokens.
     return { ok: true, data: await response.json() }
   } catch {
     return { ok: false, reason: 'unavailable' }

@@ -1,0 +1,149 @@
+.hero-section {
+  width: 100%;
+  background: var(--primary-bg-color);
+  color: var(--text-color);
+}
+.hero-section__wrapper {
+  display: flex;
+  align-items: center;
+  gap: 63px;
+  padding-block: 32px;
+}
+.hero-section__content {
+  max-width: 43%;
+}
+.hero-section__subtitle {
+  font-weight: 700;
+  font-size: 40px;
+  margin-top: 14px;
+}
+.hero-section__cta {
+  margin-top: 30px;
+}
+.hero-section__images {
+  position: relative;
+  width: min(100%, 684px);
+  aspect-ratio: 684 / 486;
+  margin-inline: auto;
+}
+
+.hero-section__image-wrapper {
+  position: absolute;
+
+  line-height: 0;
+}
+.hero-section__image-wrapper::after {
+  position: absolute;
+  content: '';
+  bottom: 5px;
+  left: 5px;
+  font-family: Geologica;
+  font-weight: 600;
+  line-height: 16px;
+  text-transform: uppercase;
+  border-radius: var(--radius);
+  background-color: var(--bg-color);
+  padding: 6px 16px;
+  z-index: 3;
+}
+
+.hero-section__image-wrapper img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  overflow: hidden;
+  border-radius: var(--radius);
+  position: relative;
+  z-index: 2;
+}
+.hero-section__image-box {
+  position: absolute;
+  content: '';
+  width: 100%;
+  border: 1px solid var(--bg-color);
+  border-radius: var(--radius);
+  z-index: 1;
+}
+
+.hero-section__image-wrapper:nth-child(1) {
+  top: 6.173%;
+  left: 3.801%;
+  width: 28.655%;
+  height: 60.7%;
+}
+.hero-section__image-wrapper:nth-child(1)::after {
+  content: 'Виноробство';
+  left: initial;
+  right: 5px;
+}
+.hero-section__image-wrapper:nth-child(1) .hero-section__image-box {
+  height: 87%;
+  top: -5%;
+  left: -10%;
+  transform: rotate(-9.97deg);
+}
+.hero-section__image-wrapper:nth-child(1) .hero-section__image-box::after {
+  position: absolute;
+  content: '';
+  width: 100%;
+  border: 1px solid var(--bg-color);
+  border-radius: var(--radius);
+  z-index: 1;
+  height: 100%;
+  top: 2%;
+  left: 15%;
+  transform: rotate(6.97deg);
+  width: 199.00000898346713;
+  height: 258.0000116469071;
+  opacity: 0.3;
+}
+
+.hero-section__image-wrapper:nth-child(2) {
+  top: 6.173%;
+  left: 42.251%;
+  width: 30.556%;
+  height: 33.333%;
+}
+.hero-section__image-wrapper:nth-child(2)::after {
+  content: 'Доставка';
+}
+.hero-section__image-wrapper:nth-child(2) .hero-section__image-box {
+  height: 95%;
+  top: 5%;
+  left: -10%;
+  transform: rotate(-2.27deg);
+}
+
+.hero-section__image-wrapper:nth-child(3) {
+  top: 44.032%;
+  left: 36.257%;
+  width: 30.409%;
+  height: 55.761%;
+}
+.hero-section__image-wrapper:nth-child(3)::after {
+  content: 'Сироварня';
+}
+.hero-section__image-wrapper:nth-child(3) .hero-section__image-box {
+  height: 85%;
+  top: 10%;
+  left: 5%;
+  transform: rotate(-2.27deg);
+}
+
+.hero-section__image-wrapper:nth-child(4) {
+  top: 44.032%;
+  right: 0;
+  width: 26.029%;
+  height: 42.181%;
+}
+.hero-section__image-wrapper:nth-child(4)::after {
+  content: 'упаковка';
+}
+.hero-section__image-wrapper:nth-child(4) .hero-section__image-box {
+  height: 100%;
+  width: 95%;
+  top: -5%;
+  left: -10%;
+  transform: rotate(2.27deg);
+}

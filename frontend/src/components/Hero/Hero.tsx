@@ -1,0 +1,27 @@
+import { Link } from 'react-router';
+import type { HeroContent } from './hero.mock';
+import './Hero.css';
+
+export default function Hero({ content }: { content: HeroContent }) {
+  return (
+    <section className="hero-section">
+      <div className="hero-section__wrapper container">
+        <div className="hero-section__content">
+          <h1 className="hero-section__title">{content.title}</h1>
+          <p className="hero-section__subtitle">{content.subtitle}</p>
+          <Link className="hero-section__cta btn" to="/register">
+            {content.cta_text}
+          </Link>
+        </div>
+        <div className="hero-section__images">
+          {content.hero_images.map((image, index) => (
+            <div key={image} className="hero-section__image-wrapper">
+              <div className="hero-section__image-box"></div>
+              <img src={image} alt={`Hero ${index + 1}`} loading="lazy" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}

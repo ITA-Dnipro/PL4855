@@ -2,15 +2,17 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router'
 import { login } from '../features/auth/login.api'
-import type { LoginTransport } from '../features/auth/login.api'
+import type { LoginResult, LoginTransport } from '../features/auth/login.api'
 import { mockLogin } from '../features/auth/login.mock'
+import { authConfig } from '../features/auth/auth.config'
 import { validateLogin } from '../features/auth/login.validation'
 import type { LoginCredentials } from '../features/auth/login.validation'
 import './Login.css'
 
 type LoginPageProps = {
   transport?: LoginTransport
-  // Integration point for the Auth Context (#26).
+  authenticate?: (credentials: LoginCredentials, remember: boolean, signal: AbortSignal) => Promise<LoginResult>
+  // Optional standalone completion callback.
   onAuthenticated?: (data: unknown, rememberMe: boolean) => void
 }
 
@@ -23,12 +25,9 @@ const serverErrors = {
   unavailable: 'Не вдалося увійти. Спробуйте ще раз пізніше.',
 }
 
-const mockMode = import.meta.env.VITE_LOGIN_MOCK === 'true'
-  || (import.meta.env.DEV && import.meta.env.VITE_LOGIN_MOCK !== 'false')
-const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:8000'
-
 export default function LoginPage({
-  transport = mockMode ? mockLogin : fetch,
+  transport = authConfig.mock ? mockLogin : fetch,
+  authenticate,
   onAuthenticated,
 }: LoginPageProps) {
   const [credentials, setCredentials] = useState<LoginCredentials>({ email: '', password: '' })
@@ -74,7 +73,9 @@ export default function LoginPage({
     requestRef.current = controller
     setStatus('loading')
     try {
-      const result = await login(credentials, apiBase, transport, controller.signal)
+      const result = authenticate
+        ? await authenticate(credentials, rememberMe, controller.signal)
+        : await login(credentials, authConfig.base, transport, controller.signal, rememberMe)
       if (controller.signal.aborted) return
 
       if (!result.ok) {

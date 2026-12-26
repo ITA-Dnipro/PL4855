@@ -11,6 +11,7 @@ omit = [
     "manage.py",
     "*/migrations/*",
     "*/tests.py",
+    "tests/*",
     "project/asgi.py",
     "project/wsgi.py",
     ".venv/*",
@@ -19,3 +20,12 @@ omit = [
 
 [tool.coverage.report]
 show_missing = true
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "project.settings"
+python_files = ["tests.py", "test_*.py"]
+addopts = "--strict-markers"
+markers = [
+    "models: tests for database models",
+    "api: tests for HTTP endpoints",
+]
