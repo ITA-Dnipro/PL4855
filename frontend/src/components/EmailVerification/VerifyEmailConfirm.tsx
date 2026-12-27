@@ -7,7 +7,7 @@ type Status = 'idle' | 'loading' | VerificationResult
 
 export default function VerifyEmailConfirm() {
     const [searchParams] = useSearchParams()
-    const token = searchParams.get('token')
+    const [token] = useState(()=> searchParams.get('token'))
     const [status, setStatus] = useState<Status>(token ? 'loading' : 'idle');
     const requested = useRef(false)
     const navigate = useNavigate()
@@ -22,8 +22,9 @@ export default function VerifyEmailConfirm() {
     useEffect(() => {
         if (!token || requested.current) return
         requested.current = true
+        navigate({search: ''}, {replace: true})
         verifyEmail(token).then(setStatus)
-    }, [token])
+    }, [token, navigate])
 
     const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
         event.preventDefault()
@@ -62,6 +63,7 @@ export default function VerifyEmailConfirm() {
                   footer={<>
                       <Link className='btn' to='/resend-verification'>Надіслати лист ще раз</Link>
                       <Link className='btn' to='/login'>Повернутися до входу</Link>
+                      <button className='btn' onClick={() => setStatus('idle')}>Спробувати ще раз</button>
                   </>}>
             <p className='verify-email-confirm__text'>
                 Під час активації сталася помилка. Спробуйте ще раз або звʼяжіться з

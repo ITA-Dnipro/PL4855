@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render, screen } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import userEvent from '@testing-library/user-event'
 import VerifyEmailNotice from '../src/components/EmailVerification/VerifyEmailNotice'
 import ResendVerification from '../src/components/EmailVerification/ResendVerification'
@@ -105,11 +105,16 @@ describe('ResendVerification', () => {
   })
 
   it('shows an error and allows a retry on 500', async () => {
-    mockFetch(500)
+    const fetchMock = mockFetch(500)
     await submitEmail()
 
     expect(await screen.findByText('Не вдалося надіслати лист. Спробуйте ще раз.')).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Надіслати' })).toBeEnabled()
+
+    fetchMock.mockResolvedValue(new Response(null, { status: 200 }))
+    await userEvent.click(screen.getByRole('button', { name: 'Надіслати' }))
+
+    expect(await screen.findByText('Лист надіслано. Перевірте пошту.')).toBeVisible()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
   it('disables the button while the request is pending', async () => {
@@ -122,6 +127,11 @@ describe('ResendVerification', () => {
 })
 
 describe('VerifyEmailConfirm', () => {
+  function CurrentUrl() {
+    const { pathname, search } = useLocation()
+    return <output data-testid="url">{pathname + search}</output>
+  }
+
   function renderConfirm(url: string) {
     render(
       <MemoryRouter initialEntries={[url]}>
@@ -129,6 +139,7 @@ describe('VerifyEmailConfirm', () => {
           <Route path="/verify-email/confirm" element={<VerifyEmailConfirm />} />
           <Route path="/login" element={<h1>Вхід</h1>} />
         </Routes>
+        <CurrentUrl />
       </MemoryRouter>,
     )
   }
@@ -149,7 +160,11 @@ describe('VerifyEmailConfirm', () => {
     expect(screen.getByRole('heading', { name: 'Реєстрація завершена!' })).toBeVisible()
     expectTokenSent(fetchMock, 'abc123')
 
-    await act(() => vi.advanceTimersByTimeAsync(2000))
+    await act(() => vi.advanceTimersByTimeAsync(1999))
+    expect(screen.getByRole('heading', { name: 'Реєстрація завершена!' })).toBeVisible()
+    expect(screen.queryByRole('heading', { name: 'Вхід' })).not.toBeInTheDocument()
+
+    await act(() => vi.advanceTimersByTimeAsync(1))
     expect(screen.getByRole('heading', { name: 'Вхід' })).toBeVisible()
   })
 
@@ -159,6 +174,33 @@ describe('VerifyEmailConfirm', () => {
 
     expect(await screen.findByRole('heading', { name: 'Помилка активації' })).toBeVisible()
     expect(screen.getByRole('link', { name: 'Надіслати лист ще раз' })).toHaveAttribute('href', '/resend-verification')
+  })
+
+  it('removes the token from the URL and still sends it once', async () => {
+    const fetchMock = mockFetch(400)
+    renderConfirm('/verify-email/confirm?token=abc123')
+
+    await screen.findByRole('heading', { name: 'Помилка активації' })
+    expect(screen.getByTestId('url')).toHaveTextContent(/^\/verify-email\/confirm$/)
+    expectTokenSent(fetchMock, 'abc123')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([400, 500])('lets the user enter another token after a %i response', async (status) => {
+    const fetchMock = mockFetch(status)
+    renderConfirm('/verify-email/confirm?token=bad')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Спробувати ще раз' }))
+    // Возврат к форме не должен повторно отправлять токен из ссылки
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    fetchMock.mockResolvedValue(new Response(null, { status: 200 }))
+    await userEvent.type(screen.getByLabelText('Код підтвердження'), 'abc123')
+    await userEvent.click(screen.getByRole('button', { name: 'Підтвердити' }))
+
+    expect(await screen.findByRole('heading', { name: 'Реєстрація завершена!' })).toBeVisible()
+    expectTokenSent(fetchMock, 'abc123')
+    expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
   it('verifies a manually entered token without surrounding spaces', async () => {
