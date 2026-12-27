@@ -48,11 +48,14 @@ export default function ResendVerification() {
                 листа з посиланням для активації.
             </p>
             <form id="resend-form" onSubmit={handleSubmit}>
+                <label className="auth-card__label" htmlFor="resend-email">
+                    Електронна пошта
+                </label>
                 <input
-                    className="auth-card-resend-verification__input"
+                    id="resend-email"
+                    className="auth-card__input"
                     name="email"
                     type="email"
-                    aria-label="Електронна пошта"
                     placeholder="Введіть свою електронну пошту"
                     defaultValue={email ?? ''}
                     required

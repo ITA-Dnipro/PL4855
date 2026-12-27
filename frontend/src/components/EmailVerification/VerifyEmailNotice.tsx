@@ -24,6 +24,11 @@ export default function VerifyEmailNotice() {
           Не отримали листа?{' '}
           <Link className='verify-email-notice__link' to={'/resend-verification'} state={{ email }}>Надіслати ще раз</Link>
         </p>
+
+        <p>
+          Маєте код з листа?{' '}
+          <Link className='verify-email-notice__link' to='/verify-email/confirm'>Ввести вручну</Link>
+        </p>
     </AuthCard>
   )
 }

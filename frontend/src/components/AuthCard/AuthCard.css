@@ -45,6 +45,43 @@
   line-height: 22px;
 }
 
+.auth-card__label {
+  display: block;
+  margin-bottom: 5px;
+  font-weight: 500;
+}
+
+/* Red asterisk while the field is empty (the input must have a placeholder). */
+.auth-card__label:has(+ .auth-card__input:placeholder-shown)::before {
+  content: '*';
+  margin-right: 4px;
+  color: #bd3029;
+}
+
+.auth-card__input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  background: #fff;
+  border: 1px solid #d9d9d9;
+  border-radius: 2px;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+.auth-card__input::placeholder {
+  color: #777;
+  opacity: 1;
+}
+
+.auth-card__input:focus-visible {
+  border-color: #757575;
+  outline: 2px solid #757575;
+  outline-offset: 2px;
+}
+
 .auth-card__footer {
   box-sizing: border-box;
   display: flex;

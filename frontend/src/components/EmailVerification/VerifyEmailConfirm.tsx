@@ -39,7 +39,7 @@ export default function VerifyEmailConfirm() {
                       titleId='verify-email-confirm'
                       footer={<button className='btn' type='submit' form='verify-form'>Підтвердити</button>}>
                 <form id='verify-form' onSubmit={handleSubmit}>
-                    <input name='token' aria-label='Код підтвердження'
+                    <input className='auth-card__input' name='token' aria-label='Код підтвердження'
                            placeholder='Вставте код з листа'
                            autoComplete='off'
                            required />
