@@ -1,7 +1,10 @@
+import uuid
 from decimal import Decimal
 
-from django.core.validators import MinValueValidator
+from django.conf import settings
+from django.core.validators import MaxLengthValidator, MinValueValidator
 from django.db import models
+from django.utils.text import slugify
 
 
 class Project(models.Model):
@@ -11,12 +14,43 @@ class Project(models.Model):
         EARLY = "early_stage", "Early stage"
         GROWTH = "growth", "Growth"
 
-    class Status(models.TextChoices):
+    class PublicationStatus(models.TextChoices):
         DRAFT = "draft", "Draft"
         ACTIVE = "active", "Active"
         COMPLETED = "completed", "Completed"
         ARCHIVED = "archived", "Archived"
 
+    class Status(models.TextChoices):
+        IDEA = "idea", "Idea"
+        MVP = "mvp", "MVP"
+        FUNDRAISING = "fundraising", "Fundraising"
+        FUNDED = "funded", "Funded"
+        CLOSED = "closed", "Closed"
+
+    class Visibility(models.TextChoices):
+        PUBLIC = "public", "Public"
+        PRIVATE = "private", "Private"
+        UNLISTED = "unlisted", "Unlisted"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    legacy_id = models.BigIntegerField(null=True, unique=True, editable=False)
+    slug = models.SlugField(max_length=255, unique=True, blank=True, allow_unicode=True)
+    short_description = models.TextField(
+        max_length=500, blank=True, validators=[MaxLengthValidator(500)]
+    )
+    currency = models.CharField(max_length=3, default="UAH")
+    tags = models.ManyToManyField("startups.Tag", related_name="projects", blank=True)
+    viewers = models.ManyToManyField(
+        settings.AUTH_USER_MODEL, related_name="shared_projects", editable=False
+    )
+    visibility = models.CharField(
+        max_length=10, choices=Visibility.choices, default=Visibility.PUBLIC
+    )
+    publication_status = models.CharField(
+        max_length=20,
+        choices=PublicationStatus.choices,
+        default=PublicationStatus.DRAFT,
+    )
     startup = models.ForeignKey(
         "startups.StartupProfile", on_delete=models.CASCADE, related_name="projects"
     )
@@ -27,17 +61,17 @@ class Project(models.Model):
     )
     stage = models.CharField(max_length=20, choices=Stage.choices, default=Stage.IDEA)
     status = models.CharField(
-        max_length=20, choices=Status.choices, default=Status.DRAFT
+        max_length=20, choices=Status.choices, default=Status.IDEA
     )
     team_size = models.PositiveSmallIntegerField(
         null=True, blank=True, validators=[MinValueValidator(1)]
     )
-    funding_goal = models.DecimalField(
+    target_amount = models.DecimalField(
         max_digits=15,
         decimal_places=2,
         validators=[MinValueValidator(Decimal("0.00"))],
     )
-    funding_received = models.DecimalField(
+    raised_amount = models.DecimalField(
         max_digits=15,
         decimal_places=2,
         default=Decimal("0.00"),
@@ -52,10 +86,11 @@ class Project(models.Model):
         ordering = ("-created_at", "-pk")
         constraints = [
             models.CheckConstraint(
-                condition=models.Q(funding_goal__gte=0), name="project_goal_nonnegative"
+                condition=models.Q(target_amount__gte=0),
+                name="project_goal_nonnegative",
             ),
             models.CheckConstraint(
-                condition=models.Q(funding_received__gte=0),
+                condition=models.Q(raised_amount__gte=0),
                 name="project_received_nonnegative",
             ),
             models.CheckConstraint(
@@ -69,9 +104,19 @@ class Project(models.Model):
             ),
             models.CheckConstraint(
                 condition=models.Q(
-                    status__in=("draft", "active", "completed", "archived")
+                    publication_status__in=("draft", "active", "completed", "archived")
+                ),
+                name="project_valid_publication",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    status__in=("idea", "mvp", "fundraising", "funded", "closed")
                 ),
                 name="project_valid_status",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(visibility__in=("public", "private", "unlisted")),
+                name="project_valid_visibility",
             ),
         ]
         indexes = [
@@ -79,5 +124,74 @@ class Project(models.Model):
             models.Index(fields=("industry", "stage"), name="project_industry_stage"),
         ]
 
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            stem = (
+                slugify(self.title, allow_unicode=True)[:220].rstrip("-") or "project"
+            )
+            key = str(self.pk).replace("-", "")
+            self.slug = f"{stem}-{key}"
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return self.title
+
+
+class ProjectAttachment(models.Model):
+    class Type(models.TextChoices):
+        IMAGE = "image", "Image"
+        PDF = "pdf", "PDF"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    project = models.ForeignKey(
+        Project, on_delete=models.CASCADE, related_name="attachments"
+    )
+    upload = models.FileField(upload_to="projects/%Y/%m/", max_length=255)
+    type = models.CharField(max_length=8, choices=Type.choices)
+    order = models.PositiveIntegerField(default=0)
+    caption = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        ordering = ("order", "pk")
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(type__in=("image", "pdf")),
+                name="project_attachment_type",
+            ),
+        ]
+
+
+class ProjectAudit(models.Model):
+    project = models.ForeignKey(
+        Project, on_delete=models.CASCADE, related_name="audit_entries"
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="project_audits",
+    )
+    timestamp = models.DateTimeField(auto_now_add=True)
+    changes = models.JSONField(default=dict)
+
+    class Meta:
+        ordering = ("-timestamp", "-pk")
+        indexes = [
+            models.Index(fields=("project", "-timestamp"), name="project_audit_time")
+        ]
+
+
+class StartupProjectAdmin(models.Model):
+    startup = models.ForeignKey(
+        "startups.StartupProfile",
+        on_delete=models.CASCADE,
+        related_name="project_admins",
+    )
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=("startup", "user"), name="unique_startup_project_admin"
+            ),
+        ]

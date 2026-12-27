@@ -73,17 +73,19 @@
   },
   {
     "model": "projects.project",
-    "pk": 900001,
+    "pk": "39dd031a-789a-47a5-a791-7666e592e3a3",
     "fields": {
       "startup": 900001,
       "title": "Demo Project",
       "description": "Example project linked to the demo startup.",
       "industry": 900001,
       "stage": "mvp",
-      "status": "active",
+      "publication_status": "active",
+      "status": "mvp",
+      "slug": "demo-project",
       "team_size": 5,
-      "funding_goal": "50000.00",
-      "funding_received": "10000.00",
+      "target_amount": "50000.00",
+      "raised_amount": "10000.00",
       "project_website": "https://example.com/project",
       "created_at": "2026-12-17T00:00:00Z",
       "updated_at": "2026-12-17T00:00:00Z"
