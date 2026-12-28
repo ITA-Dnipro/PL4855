@@ -1,10 +1,9 @@
+from datetime import timedelta
+
 from django.contrib.auth import authenticate, get_user_model
 from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
-
-from datetime import timedelta
-
 from django.utils import timezone
 
 from .models import PasswordResetToken
@@ -155,7 +154,6 @@ class PasswordResetTokenAdminTests(TestCase):
         self.assertIsNotNone(used_token.used_at)
         self.assertIsNone(used_token.revoked_at)
 
-
     def test_admin_can_view_reset_tokens(self):
         admin = User.objects.create_superuser(
             email="admin@example.com",
@@ -175,9 +173,7 @@ class PasswordResetTokenAdminTests(TestCase):
 
         self.client.force_login(admin)
 
-        response = self.client.get(
-            reverse("admin:users_passwordresettoken_changelist")
-        )
+        response = self.client.get(reverse("admin:users_passwordresettoken_changelist"))
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "user@example.com")

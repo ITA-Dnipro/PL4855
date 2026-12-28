@@ -4,7 +4,6 @@ from unittest import mock
 from urllib.parse import parse_qs, urlparse
 
 from django.contrib.auth import get_user_model
-
 from django.core import mail
 from django.core.cache import cache
 from django.db import connection
@@ -266,9 +265,9 @@ class PasswordResetRequestTests(TestCase):
         self.assertEqual(len(mail.outbox), 2)
 
         first_token.refresh_from_db()
-        second_token = PasswordResetToken.objects.exclude(
-            pk=first_token.pk
-        ).get(user=self.user)
+        second_token = PasswordResetToken.objects.exclude(pk=first_token.pk).get(
+            user=self.user
+        )
 
         self.assertIsNotNone(first_token.revoked_at)
         self.assertIsNone(second_token.revoked_at)

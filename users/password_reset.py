@@ -25,9 +25,7 @@ def create_reset_token(user):
     token_hash = hash_reset_token(raw_token)
     now = timezone.now()
 
-    expires_at = now + timedelta(
-        seconds=settings.PASSWORD_RESET_TIMEOUT
-    )
+    expires_at = now + timedelta(seconds=settings.PASSWORD_RESET_TIMEOUT)
 
     with transaction.atomic():
         User.objects.select_for_update().get(pk=user.pk)
@@ -74,7 +72,7 @@ def validate_reset_token(raw_token):
 
     if token:
         return is_reset_token_valid(token)
-   
+
     return False
 
 
