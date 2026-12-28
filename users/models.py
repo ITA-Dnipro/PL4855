@@ -43,3 +43,19 @@ class User(AbstractUser):
 
     def __str__(self):
         return self.email
+
+
+class PasswordResetAudit(models.Model):
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="password_reset_audits",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "password_reset_audit"
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.user} - {self.created_at}"

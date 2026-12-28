@@ -107,6 +107,48 @@ Messaging and notifications are planned for future sprints.
 - Regular feedback from both user groups (startups and investors) should be incorporated.
 
 
+## Password reset API
+
+### Request a reset link
+
+`POST /api/auth/password-reset/` (no authentication required)
+
+```json
+{ "email": "user@example.com" }
+```
+
+| Status | When |
+| --- | --- |
+| `200` | The email is valid. The response is the same whether or not the account exists. |
+| `400` | The email is missing or has an invalid format. |
+| `429` | More than 5 requests per hour from one IP address or for one email. |
+
+Response `200`:
+
+```json
+{ "detail": "If the email exists, you will receive reset instructions." }
+```
+
+If the account exists, the user receives an email with this link:
+
+```text
+{FRONTEND_URL}/reset-password?uid=<uid>&token=<token>
+```
+
+- `uid` is the user ID encoded in base64.
+- `token` is valid for 1 hour and stops working after the password is changed.
+
+Settings in `project/settings.py`: `FRONTEND_URL`, `PASSWORD_RESET_TIMEOUT` and
+`DEFAULT_THROTTLE_RATES` (`password_reset` is the limit per IP address,
+`password_reset_email` is the limit per email). `FRONTEND_URL` can be set with an
+environment variable, the default is `http://localhost:5173`.
+
+Each issued token is recorded in the `password_reset_audit` table: only the user
+and the time, never the token itself.
+
+In local development emails are not actually sent: they are printed in the
+terminal where `runserver` is running.
+
 ## Code Quality and Development Tools
 
 ### Python Tools
@@ -289,6 +331,54 @@ are occupied, change `BACKEND_PORT` or `FRONTEND_PORT` in `.env`. Changing datab
 credentials in `.env` does not modify an already initialized database role.
 
 These Dockerfiles are for local development, not production deployment.
+
+## Authentication API
+
+### Log in
+
+`POST /api/auth/login/`
+
+Send the user's email and password. `remember` is optional and defaults to `false`.
+
+```json
+{ "email": "user@example.com", "password": "P@ssw0rd", "remember": true }
+```
+
+If the email and password are correct, you get `200` with two JWT tokens and
+basic info about the user:
+
+```json
+{
+  "access": "<jwt-access>",
+  "refresh": "<jwt-refresh>",
+  "user": { "id": 1, "email": "user@example.com", "role": "startup" }
+}
+```
+
+The access token lives 15 minutes and the refresh token lives 1 day. With
+`"remember": true` the refresh token lives 30 days. Send the access token in the
+`Authorization: Bearer <access>` header.
+
+Possible errors:
+
+- `400` means the request body is invalid, for example the email is missing or
+  is not a valid address. The response tells you which field is wrong.
+- `401` means the email or password is wrong. The message is the same in both
+  cases, so it does not reveal whether the account exists. Inactive accounts get
+  the same answer.
+- `429` means too many attempts. After 5 failed logins with the same email, that
+  email is locked for 15 minutes, even with the correct password. On top of that,
+  one IP address can send at most 10 login requests per minute. For this IP
+  limit the `Retry-After` header tells you how many seconds to wait. The lockout
+  response has no `Retry-After`, just try again after 15 minutes.
+
+To try it locally:
+
+```bash
+curl -X POST http://localhost:8000/api/auth/login/ \
+  -H "Content-Type: application/json" \
+  -d '{"email": "user@example.com", "password": "P@ssw0rd"}'
+```
 
 ## Continuous integration and code coverage
 

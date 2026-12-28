@@ -17,14 +17,13 @@ Including another URLconf
 
 from django.contrib import admin
 from django.urls import include, path
-from rest_framework_simplejwt.views import TokenRefreshView
 
 from .views import health_check
 
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/health/", health_check, name="health-check"),
+    path("api/auth/", include("users.urls")),
     path("api/", include("startups.urls")),
     path("api/content/", include("content.urls")),
-    path("api/auth/refresh/", TokenRefreshView.as_view(), name="token-refresh"),
 ]
