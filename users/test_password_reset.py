@@ -15,7 +15,13 @@ from rest_framework.throttling import SimpleRateThrottle
 
 from .metrics import get_metric
 from .models import PasswordResetAudit, PasswordResetToken
-from .password_reset import hash_reset_token, is_reset_token_valid
+from .password_reset import (
+    get_reset_token,
+    get_user_by_uid,
+    hash_reset_token,
+    is_reset_token_valid,
+    validate_reset_token,
+)
 
 User = get_user_model()
 
@@ -190,15 +196,29 @@ class PasswordResetRequestTests(TestCase):
         self.assertEqual(response.status_code, 429)
 
     def test_email_error_does_not_change_response(self):
-        unknown = self.client.post(self.url, {"email": "nobody@example.com"})
+        first_response = self.client.post(self.url, {"email": self.user.email})
+        self.assertEqual(first_response.status_code, 200)
+
+        first_token = PasswordResetToken.objects.get(user=self.user)
+        self.assertTrue(is_reset_token_valid(first_token))
+
+        mail.outbox.clear()
 
         with mock.patch("users.views.send_mail", side_effect=OSError):
             with self.assertLogs("users.views", level="ERROR"):
-                known = self.client.post(self.url, {"email": "olya@example.com"})
+                failed_response = self.client.post(self.url, {"email": self.user.email})
 
-        self.assertEqual(known.status_code, 200)
-        self.assertEqual(known.json(), unknown.json())
-        self.assertEqual(PasswordResetAudit.objects.get().user, self.user)
+        self.assertEqual(failed_response.status_code, 200)
+        self.assertEqual(
+            failed_response.json(),
+            {"detail": "If the email exists, you will receive reset instructions."},
+        )
+
+        first_token.refresh_from_db()
+
+        self.assertTrue(is_reset_token_valid(first_token))
+        self.assertEqual(PasswordResetToken.objects.count(), 1)
+        self.assertEqual(PasswordResetAudit.objects.count(), 1)
         self.assertEqual(len(mail.outbox), 0)
 
     def test_sixth_request_for_same_email_is_throttled(self):
@@ -366,3 +386,64 @@ class PasswordResetRequestTests(TestCase):
         self.assertTrue(self.user.check_password("ExamplePass123!"))
 
         self.assertEqual(get_metric("expired"), 1)
+
+    def test_get_reset_token_returns_none_for_unknown_token(self):
+        token = get_reset_token("unknown-token")
+
+        self.assertIsNone(token)
+
+    def test_validate_reset_token_returns_false_for_unknown_token(self):
+        result = validate_reset_token("unknown-token")
+
+        self.assertFalse(result)
+
+    def test_get_user_by_uid_returns_none_for_invalid_uid(self):
+        user = get_user_by_uid("invalid-base64!!!")
+
+        self.assertIsNone(user)
+
+    def test_password_change_outside_reset_revokes_active_tokens(self):
+        link = self.request_reset_link()
+        params = parse_qs(link.query)
+
+        token = PasswordResetToken.objects.get(
+            token_hash=hash_reset_token(params["token"][0])
+        )
+
+        self.user.set_password("ChangedOutsideReset456!")
+        self.user.save(update_fields=["password"])
+
+        token.refresh_from_db()
+
+        self.assertIsNotNone(token.revoked_at)
+        self.assertFalse(is_reset_token_valid(token))
+
+    def test_profile_update_does_not_revoke_active_tokens(self):
+        link = self.request_reset_link()
+        params = parse_qs(link.query)
+
+        token = PasswordResetToken.objects.get(
+            token_hash=hash_reset_token(params["token"][0])
+        )
+
+        self.user.first_name = "Olya"
+        self.user.save(update_fields=["first_name"])
+
+        token.refresh_from_db()
+
+        self.assertIsNone(token.revoked_at)
+        self.assertTrue(is_reset_token_valid(token))
+
+    def test_response_is_same_for_known_and_unknown_email(self):
+        known = self.client.post(
+            self.url,
+            {"email": self.user.email},
+        )
+        unknown = self.client.post(
+            self.url,
+            {"email": "nobody@example.com"},
+        )
+
+        self.assertEqual(known.status_code, 200)
+        self.assertEqual(unknown.status_code, 200)
+        self.assertEqual(known.json(), unknown.json())

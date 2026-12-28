@@ -5,7 +5,10 @@ def increment_metric(name):
     key = f"password_reset_metric:{name}"
 
     if not cache.add(key, 1, timeout=None):
-        cache.incr(key)
+        try:
+            cache.incr(key)
+        except ValueError:
+            cache.add(key, 1, timeout=None)
 
 
 def get_metric(name):

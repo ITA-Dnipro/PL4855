@@ -69,6 +69,9 @@ class PasswordResetTokenAdmin(admin.ModelAdmin):
         "revoked_at",
     )
 
+    def has_add_permission(self, request):
+        return False
+
     @admin.action(description="Revoke selected active tokens")
     def revoke_selected_tokens(self, request, queryset):
         now = timezone.now()

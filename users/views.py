@@ -4,13 +4,15 @@ from datetime import timedelta
 from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.models import update_last_login
+from django.contrib.auth.password_validation import validate_password
 from django.core.cache import cache
+from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
 from django.db import transaction
 from django.utils import timezone
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
-from rest_framework import status, viewsets
+from rest_framework import serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -25,7 +27,6 @@ from .password_reset import (
     get_user_by_uid,
     hash_reset_token,
     is_reset_token_valid,
-    revoke_user_reset_tokens,
 )
 from .serializers import (
     LoginSerializer,
@@ -117,16 +118,19 @@ class PasswordResetRequestView(APIView):
         )
 
     def send_reset_email(self, user):
-        token = create_reset_token(user)
-        PasswordResetAudit.objects.create(user=user)
-        uid = urlsafe_base64_encode(force_bytes(user.pk))
-        link = f"{settings.FRONTEND_URL}/reset-password?uid={uid}&token={token}"
-        send_mail(
-            subject="Password reset",
-            message=f"To reset your password, open this link: {link}",
-            from_email=None,
-            recipient_list=[user.email],
-        )
+        with transaction.atomic():
+            token = create_reset_token(user)
+            PasswordResetAudit.objects.create(user=user)
+
+            uid = urlsafe_base64_encode(force_bytes(user.pk))
+            link = f"{settings.FRONTEND_URL}/reset-password?uid={uid}&token={token}"
+
+            send_mail(
+                subject="Password reset",
+                message=f"To reset your password, open this link: {link}",
+                from_email=None,
+                recipient_list=[user.email],
+            )
 
 
 class PasswordResetConfirmView(APIView):
@@ -184,13 +188,18 @@ class PasswordResetConfirmView(APIView):
 
             new_password = data["new_password"]
 
-            locked_user.set_password(new_password)
-            locked_user.save(update_fields=["password"])
+            try:
+                validate_password(new_password, user=locked_user)
+            except ValidationError as error:
+                raise serializers.ValidationError(
+                    {"new_password": list(error.messages)}
+                )
 
             token.used_at = timezone.now()
             token.save(update_fields=["used_at"])
 
-            revoke_user_reset_tokens(locked_user)
+            locked_user.set_password(new_password)
+            locked_user.save(update_fields=["password"])
 
         return Response(
             {"detail": "Password has been reset successfully."},

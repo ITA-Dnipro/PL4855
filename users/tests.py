@@ -177,3 +177,14 @@ class PasswordResetTokenAdminTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "user@example.com")
+
+    def test_admin_cannot_add_password_reset_token(self):
+        admin = User.objects.create_superuser(
+            email="admin@example.com",
+            password="ExamplePass123!",
+        )
+        self.client.force_login(admin)
+
+        response = self.client.get(reverse("admin:users_passwordresettoken_add"))
+
+        self.assertEqual(response.status_code, 403)
