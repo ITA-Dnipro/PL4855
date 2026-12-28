@@ -300,6 +300,28 @@ class PasswordResetConfirmTests(TestCase):
         self.assertEqual(audit.user, self.user)
         self.assertEqual(audit.event, PasswordResetAudit.Event.CONFIRMED)
 
+    def test_password_is_not_changed_when_audit_fails(self):
+        self.client.raise_request_exception = False
+
+        with mock.patch.object(
+            PasswordResetAudit.objects, "create", side_effect=RuntimeError
+        ):
+            response = self.client.post(self.url, self.data)
+
+        self.assertEqual(response.status_code, 500)
+        self.assert_password_not_changed()
+
+    def test_reset_does_not_overwrite_other_user_fields(self):
+        def block_user(password, user):
+            User.objects.filter(pk=user.pk).update(is_active=False)
+
+        with mock.patch("users.serializers.validate_password", side_effect=block_user):
+            response = self.client.post(self.url, self.data)
+
+        self.assertEqual(response.status_code, 200)
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.is_active)
+
     def test_link_from_email_changes_password(self):
         self.client.post(reverse("password-reset"), {"email": "olya@example.com"})
         link = mail.outbox[0].body.split()[-1]

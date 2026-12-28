@@ -29,7 +29,9 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
     def validate(self, attrs):
         try:
             user_id = urlsafe_base64_decode(attrs["uid"]).decode()
-            user = User.objects.filter(pk=user_id).first()
+            # The lock makes a second request with the same link wait, so its token
+            # is checked against the new password and rejected.
+            user = User.objects.select_for_update().filter(pk=user_id).first()
         except ValueError:
             user = None
 
