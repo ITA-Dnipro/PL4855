@@ -4,9 +4,10 @@ from datetime import timedelta
 from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.models import update_last_login
-from django.contrib.auth.tokens import PasswordResetTokenGenerator
 from django.core.cache import cache
 from django.core.mail import send_mail
+from django.db import transaction
+from django.utils import timezone
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 from rest_framework import status, viewsets
@@ -17,8 +18,20 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from .models import PasswordResetAudit, User
-from .serializers import LoginSerializer, PasswordResetRequestSerializer
+from .metrics import increment_metric
+from .models import PasswordResetAudit, PasswordResetToken, User
+from .password_reset import (
+    create_reset_token,
+    get_user_by_uid,
+    hash_reset_token,
+    is_reset_token_valid,
+    revoke_user_reset_tokens,
+)
+from .serializers import (
+    LoginSerializer,
+    PasswordResetConfirmSerializer,
+    PasswordResetRequestSerializer,
+)
 from .throttles import PasswordResetEmailThrottle
 
 logger = logging.getLogger(__name__)
@@ -87,6 +100,8 @@ class PasswordResetRequestView(APIView):
         serializer.is_valid(raise_exception=True)
         email = serializer.validated_data["email"]
 
+        increment_metric("requests")
+
         user = User.objects.filter(email__iexact=email).first()
 
         if user:
@@ -102,7 +117,7 @@ class PasswordResetRequestView(APIView):
         )
 
     def send_reset_email(self, user):
-        token = PasswordResetTokenGenerator().make_token(user)
+        token = create_reset_token(user)
         PasswordResetAudit.objects.create(user=user)
         uid = urlsafe_base64_encode(force_bytes(user.pk))
         link = f"{settings.FRONTEND_URL}/reset-password?uid={uid}&token={token}"
@@ -111,4 +126,73 @@ class PasswordResetRequestView(APIView):
             message=f"To reset your password, open this link: {link}",
             from_email=None,
             recipient_list=[user.email],
+        )
+
+
+class PasswordResetConfirmView(APIView):
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        serializer = PasswordResetConfirmSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        increment_metric("confirms")
+
+        data = serializer.validated_data
+
+        uidb64 = data["uid"]
+        user = get_user_by_uid(uidb64)
+
+        if user is None:
+            return Response(
+                {"detail": "Invalid or expired password reset link."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        raw_token = data["token"]
+        token_hash = hash_reset_token(raw_token)
+
+        with transaction.atomic():
+            locked_user = User.objects.select_for_update().get(pk=user.pk)
+
+            try:
+                token = PasswordResetToken.objects.select_for_update().get(
+                    token_hash=token_hash,
+                )
+            except PasswordResetToken.DoesNotExist:
+                token = None
+
+            if token is None or token.user_id != locked_user.pk:
+                return Response(
+                    {"detail": "Invalid or expired password reset link."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            if token.expires_at <= timezone.now():
+                increment_metric("expired")
+                return Response(
+                    {"detail": "Invalid or expired password reset link."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            if not is_reset_token_valid(token):
+                return Response(
+                    {"detail": "Invalid or expired password reset link."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            new_password = data["new_password"]
+
+            locked_user.set_password(new_password)
+            locked_user.save(update_fields=["password"])
+
+            token.used_at = timezone.now()
+            token.save(update_fields=["used_at"])
+
+            revoke_user_reset_tokens(locked_user)
+
+        return Response(
+            {"detail": "Password has been reset successfully."},
+            status=status.HTTP_200_OK,
         )
