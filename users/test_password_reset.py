@@ -13,7 +13,8 @@ from django.core.cache import cache
 from django.db import connection
 from django.test import TestCase, override_settings
 from django.urls import reverse
-from django.utils.http import urlsafe_base64_decode
+from django.utils.encoding import force_bytes
+from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from rest_framework.throttling import SimpleRateThrottle
 
 from .models import PasswordResetAudit
@@ -123,6 +124,7 @@ class PasswordResetRequestTests(TestCase):
 
         audit = PasswordResetAudit.objects.get()
         self.assertEqual(audit.user, self.user)
+        self.assertEqual(audit.event, PasswordResetAudit.Event.REQUESTED)
         self.assertIsNotNone(audit.created_at)
 
     def test_audit_table_stores_no_reset_token(self):
@@ -132,7 +134,8 @@ class PasswordResetRequestTests(TestCase):
             )
 
         self.assertEqual(
-            {column.name for column in columns}, {"id", "user_id", "created_at"}
+            {column.name for column in columns},
+            {"id", "user_id", "event", "created_at"},
         )
 
     def test_sixth_request_from_same_ip_is_throttled(self):
@@ -230,3 +233,140 @@ class PasswordResetRequestTests(TestCase):
         response = self.client.post(self.url, [], content_type="application/json")
 
         self.assertEqual(response.status_code, 400)
+
+
+class PasswordResetConfirmTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
+        self.url = reverse("password-reset-confirm")
+        self.user = User.objects.create_user(
+            email="olya@example.com", password="ExamplePass123!"
+        )
+        self.data = {
+            "uid": urlsafe_base64_encode(force_bytes(self.user.pk)),
+            "token": default_token_generator.make_token(self.user),
+            "password": "NewP@ssw0rd2026",
+        }
+
+    def assert_password_not_changed(self):
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("ExamplePass123!"))
+
+    def test_valid_token_changes_password(self):
+        response = self.client.post(self.url, self.data)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"detail": "Password changed successfully."})
+        self.assertTrue(
+            self.client.login(email="olya@example.com", password="NewP@ssw0rd2026")
+        )
+        self.assertFalse(
+            self.client.login(email="olya@example.com", password="ExamplePass123!")
+        )
+
+    def test_audit_record_is_created_only_after_password_change(self):
+        self.client.post(self.url, {**self.data, "token": "wrong-token"})
+        self.client.post(self.url, {**self.data, "password": "abc"})
+        self.assertEqual(PasswordResetAudit.objects.count(), 0)
+
+        self.client.post(self.url, self.data)
+
+        audit = PasswordResetAudit.objects.get()
+        self.assertEqual(audit.user, self.user)
+        self.assertEqual(audit.event, PasswordResetAudit.Event.CONFIRMED)
+
+    def test_link_from_email_changes_password(self):
+        self.client.post(reverse("password-reset"), {"email": "olya@example.com"})
+        link = mail.outbox[0].body.split()[-1]
+        params = parse_qs(urlparse(link).query)
+
+        response = self.client.post(
+            self.url,
+            {
+                "uid": params["uid"][0],
+                "token": params["token"][0],
+                "password": "NewP@ssw0rd2026",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+    def test_invalid_uid_or_token_returns_same_400(self):
+        unknown_uid = urlsafe_base64_encode(force_bytes(self.user.pk + 1000))
+        not_a_number = urlsafe_base64_encode(b"abc")
+        cases = (
+            {"token": "wrong-token"},
+            {"uid": unknown_uid},
+            {"uid": not_a_number},
+            {"uid": "a"},
+            {"uid": "_w"},
+        )
+        for changes in cases:
+            with self.subTest(changes=changes):
+                response = self.client.post(self.url, {**self.data, **changes})
+
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(
+                    response.json(), {"token": ["Invalid or expired link."]}
+                )
+        self.assert_password_not_changed()
+
+    @override_settings(PASSWORD_RESET_TIMEOUT=-1)
+    def test_expired_token_returns_400(self):
+        response = self.client.post(self.url, self.data)
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json(), {"token": ["Invalid or expired link."]})
+        self.assert_password_not_changed()
+
+    def test_token_works_only_once(self):
+        self.client.post(self.url, self.data)
+
+        response = self.client.post(
+            self.url, {**self.data, "password": "AnotherP@ss2026"}
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("NewP@ssw0rd2026"))
+
+    def test_weak_password_returns_400(self):
+        for password in ("abc", "password", "8273645198", "olya@example.com"):
+            with self.subTest(password=password):
+                response = self.client.post(
+                    self.url, {**self.data, "password": password}
+                )
+
+                self.assertEqual(response.status_code, 400)
+                self.assertIn("password", response.json())
+        self.assert_password_not_changed()
+
+    def test_missing_fields_return_400(self):
+        response = self.client.post(self.url, {})
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(set(response.json()), {"uid", "token", "password"})
+
+    def test_ip_limit_is_shared_with_authenticated_requests(self):
+        credentials = base64.b64encode(b"olya@example.com:ExamplePass123!").decode()
+        for _ in range(10):
+            self.client.post(
+                self.url,
+                {**self.data, "token": "wrong"},
+                HTTP_AUTHORIZATION=f"Basic {credentials}",
+            )
+
+        response = self.client.post(self.url, self.data)
+
+        self.assertEqual(response.status_code, 429)
+
+    def test_eleventh_request_is_throttled(self):
+        for _ in range(10):
+            response = self.client.post(self.url, {**self.data, "token": "wrong"})
+            self.assertEqual(response.status_code, 400)
+
+        response = self.client.post(self.url, self.data)
+
+        self.assertEqual(response.status_code, 429)
+        self.assert_password_not_changed()
