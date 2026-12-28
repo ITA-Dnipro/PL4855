@@ -95,8 +95,6 @@ class PasswordResetRequestView(APIView):
         user = User.objects.filter(email__iexact=email).first()
 
         if user:
-            # An error must not change the response, otherwise it would show
-            # that the account exists.
             try:
                 self.send_reset_email(user)
             except Exception:

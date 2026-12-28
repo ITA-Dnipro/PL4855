@@ -277,7 +277,6 @@ class PasswordResetConfirmTests(TestCase):
         old_access = authentication.get_validated_token(login["access"])
         self.assertEqual(authentication.get_user(old_access), self.user)
 
-        # Login updates last_login, so the token from setUp is no longer valid.
         self.user.refresh_from_db()
         token = default_token_generator.make_token(self.user)
         response = self.client.post(self.url, {**self.data, "token": token})

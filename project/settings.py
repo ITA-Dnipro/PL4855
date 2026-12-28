@@ -124,15 +124,12 @@ REST_FRAMEWORK = {
         "login": "10/minute",
         "password_reset_confirm": "10/hour",
     },
-    # Ignore X-Forwarded-For: the client can fake it to avoid the IP limit.
-    # Behind a proxy, set this to the number of trusted proxies.
     "NUM_PROXIES": 0,
 }
 
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=1),
-    # Tokens issued before a password change stop working.
     "CHECK_REVOKE_TOKEN": True,
 }
 
