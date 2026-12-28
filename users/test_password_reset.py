@@ -447,3 +447,48 @@ class PasswordResetRequestTests(TestCase):
         self.assertEqual(known.status_code, 200)
         self.assertEqual(unknown.status_code, 200)
         self.assertEqual(known.json(), unknown.json())
+
+    def test_email_change_revokes_active_reset_tokens(self):
+        link = self.request_reset_link()
+        params = parse_qs(link.query)
+
+        token = PasswordResetToken.objects.get(
+            token_hash=hash_reset_token(params["token"][0])
+        )
+
+        self.user.email = "new-email@example.com"
+        self.user.save(update_fields=["email"])
+
+        token.refresh_from_db()
+
+        self.assertIsNotNone(token.revoked_at)
+        self.assertFalse(is_reset_token_valid(token))
+
+    def test_reset_link_requested_after_email_change_is_valid(self):
+        self.user.email = "new-email@example.com"
+        self.user.save(update_fields=["email"])
+
+        link = self.request_reset_link()
+        params = parse_qs(link.query)
+
+        token = PasswordResetToken.objects.get(
+            token_hash=hash_reset_token(params["token"][0])
+        )
+
+        self.assertTrue(is_reset_token_valid(token))
+
+    def test_last_login_update_does_not_revoke_active_tokens(self):
+        link = self.request_reset_link()
+        params = parse_qs(link.query)
+
+        token = PasswordResetToken.objects.get(
+            token_hash=hash_reset_token(params["token"][0])
+        )
+
+        self.user.last_login = timezone.now()
+        self.user.save(update_fields=["last_login"])
+
+        token.refresh_from_db()
+
+        self.assertIsNone(token.revoked_at)
+        self.assertTrue(is_reset_token_valid(token))
