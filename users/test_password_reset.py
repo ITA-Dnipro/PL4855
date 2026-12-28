@@ -16,6 +16,9 @@ from django.urls import reverse
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from rest_framework.throttling import SimpleRateThrottle
+from rest_framework_simplejwt.authentication import JWTAuthentication
+from rest_framework_simplejwt.exceptions import AuthenticationFailed
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from .models import PasswordResetAudit
 
@@ -264,6 +267,27 @@ class PasswordResetConfirmTests(TestCase):
         self.assertFalse(
             self.client.login(email="olya@example.com", password="ExamplePass123!")
         )
+
+    def test_old_login_tokens_stop_working_after_password_change(self):
+        login = self.client.post(
+            reverse("auth-login"),
+            {"email": "olya@example.com", "password": "ExamplePass123!"},
+        ).json()
+        authentication = JWTAuthentication()
+        old_access = authentication.get_validated_token(login["access"])
+        self.assertEqual(authentication.get_user(old_access), self.user)
+
+        # Login updates last_login, so the token from setUp is no longer valid.
+        self.user.refresh_from_db()
+        token = default_token_generator.make_token(self.user)
+        response = self.client.post(self.url, {**self.data, "token": token})
+        self.assertEqual(response.status_code, 200)
+
+        refreshed_access = RefreshToken(login["refresh"]).access_token
+        for access in (old_access, refreshed_access):
+            with self.subTest(token=access):
+                with self.assertRaises(AuthenticationFailed):
+                    authentication.get_user(access)
 
     def test_audit_record_is_created_only_after_password_change(self):
         self.client.post(self.url, {**self.data, "token": "wrong-token"})

@@ -183,6 +183,9 @@ The password is checked with `AUTH_PASSWORD_VALIDATORS`. The request limit is
 Each password change is recorded in the `password_reset_audit` table with the
 event `confirmed`.
 
+Access and refresh tokens issued before the password change stop working
+(`CHECK_REVOKE_TOKEN` in `SIMPLE_JWT`), so the user has to log in again.
+
 ## Code Quality and Development Tools
 
 ### Python Tools
