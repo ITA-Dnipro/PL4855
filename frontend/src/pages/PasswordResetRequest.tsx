@@ -38,15 +38,38 @@ export default function PasswordResetRequest() {
     if (result === 'invalid') setEmailError('Перевірте адресу електронної пошти')
   }
 
+  if (status === 'sent') {
+    return (
+      <main className="login-page" lang="uk">
+        <div className="login-page__content">
+          <section className="login-page__card" aria-labelledby="reset-heading">
+            <h1 id="reset-heading" className="login-page__title">Відновлення пароля майже завершено</h1>
+            <div className="login-page__fields">
+              <p role="status">
+                Якщо ця адреса зареєстрована, на неї надіслано інструкції для зміни пароля. Перевірте пошту.
+              </p>
+            </div>
+            <div className="login-page__actions">
+              <Link to="/login" className="btn login-page__submit">Повернутися до входу</Link>
+            </div>
+          </section>
+        </div>
+      </main>
+    )
+  }
+
   return (
     <main className="login-page" lang="uk">
       <div className="login-page__content">
         <section className="login-page__card" aria-labelledby="reset-heading">
-          <h1 id="reset-heading" className="login-page__title">Відновлення пароля</h1>
+          <h1 id="reset-heading" className="login-page__title">Забули пароль?</h1>
 
           <form noValidate onSubmit={handleSubmit} aria-busy={loading}>
             <div className="login-page__fields">
-              <p>Введіть електронну адресу, вказану при реєстрації. Ми надішлемо на неї посилання для зміни пароля.</p>
+              <p>
+                Введіть електронну адресу, вказану при реєстрації, для відновлення пароля.
+                На зазначену вами електронну пошту буде відправлено листа з посиланням для відновлення пароля.
+              </p>
 
               <div className="login-page__field">
                 <label htmlFor="reset-email">Електронна пошта</label>
@@ -69,26 +92,25 @@ export default function PasswordResetRequest() {
                   {emailError && <p className="login-page__error" id="reset-email-error">{emailError}</p>}
                   {status === 'limited' && <p className="login-page__error">Забагато спроб. Спробуйте пізніше.</p>}
                   {status === 'error' && <p className="login-page__error">Не вдалося надіслати запит. Спробуйте ще раз пізніше.</p>}
-                  {status === 'sent' && (
-                    <p className="login-page__success">
-                      Якщо ця адреса зареєстрована, ми надіслали на неї лист із посиланням. Перевірте пошту.
-                    </p>
-                  )}
                 </div>
               </div>
             </div>
 
             <div className="login-page__actions">
-              <button type="submit" className="btn login-page__submit" disabled={loading}>
+              <button
+                type="submit"
+                className={`btn login-page__submit${email.trim() ? '' : ' login-page__submit--idle'}`}
+                disabled={loading}
+              >
                 {loading && <span className="login-page__spinner" aria-hidden="true" />}
-                {loading ? 'Надсилаємо…' : 'Надіслати'}
+                {loading ? 'Надсилаємо…' : 'Відновити пароль'}
               </button>
             </div>
           </form>
         </section>
 
         <p className="login-page__register">
-          Згадали пароль? <Link to="/login">Увійдіть</Link>
+          Я згадав свій пароль. <Link to="/login">Повернутися до входу</Link>
         </p>
       </div>
     </main>

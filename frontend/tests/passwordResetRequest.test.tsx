@@ -21,7 +21,7 @@ async function submitEmail(email: string) {
   const user = userEvent.setup()
   render(<MemoryRouter><PasswordResetRequest /></MemoryRouter>)
   if (email) await user.type(screen.getByLabelText('Електронна пошта'), email)
-  await user.click(screen.getByRole('button', { name: 'Надіслати' }))
+  await user.click(screen.getByRole('button', { name: 'Відновити пароль' }))
   return user
 }
 
@@ -43,7 +43,9 @@ describe('PasswordResetRequest', () => {
     fetchMock.mockResolvedValue(Response.json({ detail: 'ok' }))
     await submitEmail(' olya@example.com ')
 
-    expect(await screen.findByText(/Перевірте пошту/)).toBeVisible()
+    expect(await screen.findByRole('status')).toHaveTextContent('Перевірте пошту')
+    expect(screen.getByRole('link', { name: 'Повернутися до входу' })).toHaveAttribute('href', '/login')
+    expect(screen.queryByLabelText('Електронна пошта')).not.toBeInTheDocument()
     expect(fetchMock).toHaveBeenCalledWith(
       expect.stringMatching(/\/api\/auth\/password-reset\/$/),
       expect.objectContaining({
@@ -82,6 +84,16 @@ describe('PasswordResetRequest', () => {
 
     finish(Response.json({ detail: 'ok' }))
     expect(await screen.findByText(/Перевірте пошту/)).toBeVisible()
+  })
+
+  it('shows an inactive button until an email is entered', async () => {
+    const user = userEvent.setup()
+    render(<MemoryRouter><PasswordResetRequest /></MemoryRouter>)
+    const button = screen.getByRole('button', { name: 'Відновити пароль' })
+    expect(button).toHaveClass('login-page__submit--idle')
+
+    await user.type(screen.getByLabelText('Електронна пошта'), 'olya@example.com')
+    expect(button).not.toHaveClass('login-page__submit--idle')
   })
 
   it('clears the error when the user edits the email', async () => {
