@@ -11,6 +11,7 @@ import Home from './pages/Home';
 import AuthLoginPage from './features/auth/AuthLoginPage';
 import AuthProvider from './features/auth/AuthProvider';
 import ProtectedRoute from './features/auth/ProtectedRoute';
+import PasswordResetConfirm from './pages/PasswordResetConfirm';
 import PasswordResetRequest from './pages/PasswordResetRequest';
 import Register from './pages/Register';
 import './App.css';
@@ -60,6 +61,7 @@ function App() {
           path="/forgot-password"
           element={<PasswordResetRequest />}
         />
+        <Route path="/reset-password" element={<PasswordResetConfirm />} />
         <Route path="/register" element={<Register />} />
         <Route element={<ProtectedRoute />}>
           <Route
