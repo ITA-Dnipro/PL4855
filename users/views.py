@@ -16,10 +16,16 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.token_blacklist.models import OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.utils import datetime_from_epoch
 
 from .models import PasswordResetAudit, User
-from .serializers import LoginSerializer, PasswordResetRequestSerializer
+from .serializers import (
+    LoginSerializer,
+    LogoutSerializer,
+    PasswordResetRequestSerializer,
+)
 from .throttles import PasswordResetEmailThrottle
 
 logger = logging.getLogger(__name__)
@@ -120,14 +126,16 @@ class LogoutView(APIView):
     permission_classes = [AllowAny]
 
     def post(self, request):
-        refresh_token = request.data.get("refresh")
-        if not refresh_token:
-            return Response(
-                {"detail": "Refresh token is required."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+        serializer = LogoutSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        refresh_token = serializer.validated_data["refresh"]
         try:
             token = RefreshToken(refresh_token)
+
+            OutstandingToken.objects.filter(jti=token["jti"]).update(
+                expires_at=datetime_from_epoch(token["exp"])
+            )
+
             token.blacklist()
         except TokenError:
             return Response(

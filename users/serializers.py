@@ -13,3 +13,7 @@ class LoginSerializer(serializers.Serializer):
 
 class PasswordResetRequestSerializer(serializers.Serializer):
     email = serializers.EmailField()
+
+
+class LogoutSerializer(serializers.Serializer):
+    refresh = serializers.CharField()
