@@ -43,7 +43,9 @@ describe('PasswordResetRequest', () => {
     fetchMock.mockResolvedValue(Response.json({ detail: 'ok' }))
     await submitEmail(' olya@example.com ')
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Перевірте пошту')
+    const heading = await screen.findByRole('heading', { name: 'Відновлення пароля майже завершено' })
+    expect(heading).toHaveFocus()
+    expect(heading).toHaveAccessibleDescription(/Перевірте пошту/)
     expect(screen.getByRole('link', { name: 'Повернутися до входу' })).toHaveAttribute('href', '/login')
     expect(screen.queryByLabelText('Електронна пошта')).not.toBeInTheDocument()
     expect(fetchMock).toHaveBeenCalledWith(

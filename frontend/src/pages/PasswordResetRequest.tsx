@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router'
 import { validateEmail } from '../features/auth/login.validation'
@@ -13,7 +13,12 @@ export default function PasswordResetRequest() {
   const [emailError, setEmailError] = useState<string>()
   const [status, setStatus] = useState<Status>('idle')
   const emailRef = useRef<HTMLInputElement>(null)
+  const successRef = useRef<HTMLHeadingElement>(null)
   const loading = status === 'loading'
+
+  useEffect(() => {
+    if (status === 'sent') successRef.current?.focus()
+  }, [status])
 
   function handleChange(value: string) {
     setEmail(value)
@@ -43,9 +48,17 @@ export default function PasswordResetRequest() {
       <main className="login-page" lang="uk">
         <div className="login-page__content">
           <section className="login-page__card" aria-labelledby="reset-heading">
-            <h1 id="reset-heading" className="login-page__title">Відновлення пароля майже завершено</h1>
+            <h1
+              ref={successRef}
+              id="reset-heading"
+              className="login-page__title"
+              tabIndex={-1}
+              aria-describedby="reset-success"
+            >
+              Відновлення пароля майже завершено
+            </h1>
             <div className="login-page__fields">
-              <p role="status">
+              <p id="reset-success">
                 Якщо ця адреса зареєстрована, на неї надіслано інструкції для зміни пароля. Перевірте пошту.
               </p>
             </div>
