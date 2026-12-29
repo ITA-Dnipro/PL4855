@@ -55,7 +55,13 @@ class RegisterView(APIView):
                     location=data["location"],
                 )
             elif user.role == User.Role.INVESTOR:
-                InvestorProfile.objects.create(user=user, location=data["location_id"])
+                InvestorProfile.objects.create(
+                    user=user,
+                    company_name=data.get("company_name", ""),
+                    description=data.get("description", ""),
+                    company_website=data.get("company_website", ""),
+                    location_id=data["location_id"],
+                )
 
             send_verification_email(user)
 
