@@ -15,6 +15,16 @@ services:
       DB_NAME: ${DB_NAME:-startup_db}
       DB_USER: ${DB_USER:-startup_user}
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      # No value: passed from .env only when set there.
+      EMAIL_BACKEND:
+      EMAIL_HOST:
+      EMAIL_PORT:
+      EMAIL_USE_TLS:
+      EMAIL_HOST_USER:
+      EMAIL_HOST_PASSWORD:
+      DEFAULT_FROM_EMAIL:
+      REPLY_TO_EMAIL:
+      FRONTEND_URL:
     ports:
       - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
     volumes:
