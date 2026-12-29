@@ -5,11 +5,12 @@ from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.models import update_last_login
 from django.contrib.auth.tokens import PasswordResetTokenGenerator
+from django.contrib.auth.hashers import make_password
 from django.core.cache import cache
 from django.core.mail import send_mail
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
@@ -17,6 +18,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
+
 
 from investors.models import InvestorProfile
 from startups.models import StartupProfile
@@ -41,13 +43,14 @@ class RegisterView(APIView):
         exists = User.objects.filter(email__iexact=data["email"]).exists()
 
         if not exists:
-            with transaction.atomic():
-                user = User.objects.create_user(
-                    email=data["email"],
-                    password=data["password"],
-                    role=data["role"],
-                    is_active=False,
-                )
+            try:
+                with transaction.atomic():
+                    user = User.objects.create_user(
+                        email=data["email"],
+                        password=data["password"],
+                        role=data["role"],
+                        is_active=False,
+                    )
 
                 if user.role == User.Role.STARTUP:
                     StartupProfile.objects.create(
@@ -64,8 +67,14 @@ class RegisterView(APIView):
                         company_website=data.get("company_website", ""),
                         location=data["location_id"],
                     )
-
                 send_verification_email(user)
+
+            except IntegrityError:
+                if not User.objects.filter(email__iexact=data["email"]).exists():
+                    raise
+
+        else:
+            make_password(data["password"])
 
         return Response(
             {"detail": "Confirmation message has been sent to your email address."},
