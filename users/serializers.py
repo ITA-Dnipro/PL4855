@@ -10,7 +10,8 @@ from users.models import User
 class RegisterSerializer(serializers.Serializer):
     email = serializers.EmailField(required=True, max_length=254)
     password = serializers.CharField(
-        write_only=True, required=True, min_length=8, trim_whitespace=False)
+        write_only=True, required=True, min_length=8, trim_whitespace=False
+    )
     role = serializers.ChoiceField(choices=User.Role.choices)
     company_name = serializers.CharField(required=False, max_length=50)
     description = serializers.CharField(required=False)
