@@ -1,4 +1,5 @@
 from django.core import mail
+from django.core.cache import cache
 from rest_framework.test import APITestCase
 
 from core.models import Location
@@ -11,6 +12,7 @@ class RegisterTests(APITestCase):
     url = "/api/auth/register/"
 
     def setUp(self):
+        cache.clear()
         self.location = Location.objects.create(city="Dnipro", region="Dnipropetrovsk")
         self.startup_payload = {
             "email": "startup@example.com",
