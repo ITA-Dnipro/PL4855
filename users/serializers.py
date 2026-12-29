@@ -8,18 +8,21 @@ from users.models import User
 
 
 class RegisterSerializer(serializers.Serializer):
-    email = serializers.EmailField(required=True)
-    password = serializers.CharField(write_only=True, required=True, min_length=8)
+    email = serializers.EmailField(required=True, max_length=254)
+    password = serializers.CharField(
+        write_only=True, required=True, min_length=8, trim_whitespace=False)
     role = serializers.ChoiceField(choices=User.Role.choices)
     company_name = serializers.CharField(required=False, max_length=50)
     description = serializers.CharField(required=False)
     location = serializers.CharField(required=False, max_length=50)
+    company_website = serializers.URLField(required=False, max_length=2048)
     location_id = serializers.PrimaryKeyRelatedField(
         required=False, queryset=Location.objects.all()
     )
 
     def validate_password(self, value):
-        django_validate_password(value)
+        user = User(email=self.initial_data.get("email", ""))
+        django_validate_password(value, user=user)
 
         return value
 

@@ -9,6 +9,7 @@ from django.core.cache import cache
 from django.core.mail import send_mail
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
+from django.db import transaction
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
@@ -40,30 +41,31 @@ class RegisterView(APIView):
         exists = User.objects.filter(email__iexact=data["email"]).exists()
 
         if not exists:
-            user = User.objects.create_user(
-                email=data["email"],
-                password=data["password"],
-                role=data["role"],
-                is_active=False,
-            )
-
-            if user.role == User.Role.STARTUP:
-                StartupProfile.objects.create(
-                    user=user,
-                    company_name=data["company_name"],
-                    description=data["description"],
-                    location=data["location"],
-                )
-            elif user.role == User.Role.INVESTOR:
-                InvestorProfile.objects.create(
-                    user=user,
-                    company_name=data.get("company_name", ""),
-                    description=data.get("description", ""),
-                    company_website=data.get("company_website", ""),
-                    location_id=data["location_id"],
+            with transaction.atomic():
+                user = User.objects.create_user(
+                    email=data["email"],
+                    password=data["password"],
+                    role=data["role"],
+                    is_active=False,
                 )
 
-            send_verification_email(user)
+                if user.role == User.Role.STARTUP:
+                    StartupProfile.objects.create(
+                        user=user,
+                        company_name=data["company_name"],
+                        description=data["description"],
+                        location=data["location"],
+                    )
+                elif user.role == User.Role.INVESTOR:
+                    InvestorProfile.objects.create(
+                        user=user,
+                        company_name=data.get("company_name", ""),
+                        description=data.get("description", ""),
+                        company_website=data.get("company_website", ""),
+                        location=data["location_id"],
+                    )
+
+                send_verification_email(user)
 
         return Response(
             {"detail": "Confirmation message has been sent to your email address."},

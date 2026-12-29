@@ -6,7 +6,7 @@ from users.tokens import create_verification_token
 
 def send_verification_email(user):
     token = create_verification_token(user)
-    link = f"http://localhost:8000/api/auth/verify/?token={token}"
+    link = f"{settings.FRONTEND_URL}/verify-email/confirm?token={token}"
     send_mail(
         subject="Підтвердіть вашу пошту",
         message=f"Щоб підтвердити акаунт, перейдіть за посиланням: {link}",
