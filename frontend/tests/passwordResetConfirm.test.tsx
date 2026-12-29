@@ -51,7 +51,9 @@ describe('PasswordResetConfirm', () => {
     expect(screen.queryByLabelText('Посилання з листа')).not.toBeInTheDocument()
     await submit(user)
 
-    expect(await screen.findByRole('heading', { name: 'Пароль збережено' })).toBeVisible()
+    const heading = await screen.findByRole('heading', { name: 'Пароль збережено' })
+    expect(heading).toHaveFocus()
+    expect(heading).toHaveAccessibleDescription('Ваш новий пароль успішно збережено')
     expect(screen.getByRole('link', { name: 'Повернутися до входу' })).toHaveAttribute('href', '/login')
     expectRequest()
   })

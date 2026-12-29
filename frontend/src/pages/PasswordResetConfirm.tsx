@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useLocation } from 'react-router'
 import { confirmPasswordReset } from '../features/auth/passwordReset.api'
@@ -70,13 +70,27 @@ type ResultCardProps = {
 }
 
 function ResultCard({ title, text, linkTo, linkText }: ResultCardProps) {
+  const headingRef = useRef<HTMLHeadingElement>(null)
+
+  useEffect(() => {
+    headingRef.current?.focus()
+  }, [])
+
   return (
     <main className="login-page" lang="uk">
       <div className="login-page__content">
         <section className="login-page__card" aria-labelledby="confirm-heading">
-          <h1 id="confirm-heading" className="login-page__title">{title}</h1>
+          <h1
+            ref={headingRef}
+            id="confirm-heading"
+            className="login-page__title"
+            tabIndex={-1}
+            aria-describedby="confirm-result"
+          >
+            {title}
+          </h1>
           <div className="login-page__fields">
-            <p role="status">{text}</p>
+            <p id="confirm-result">{text}</p>
           </div>
           <div className="login-page__actions">
             <Link to={linkTo} className="btn login-page__submit">{linkText}</Link>
