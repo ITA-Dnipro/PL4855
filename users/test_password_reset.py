@@ -12,6 +12,9 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import urlsafe_base64_decode
 from rest_framework.throttling import SimpleRateThrottle
+from rest_framework_simplejwt.authentication import JWTAuthentication
+from rest_framework_simplejwt.exceptions import AuthenticationFailed
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from .metrics import get_metric
 from .models import PasswordResetAudit, PasswordResetToken
@@ -140,6 +143,49 @@ class PasswordResetRequestTests(TestCase):
         reset_token.refresh_from_db()
         self.assertIsNotNone(reset_token.used_at)
         self.assertIsNone(reset_token.revoked_at)
+        self.assertTrue(
+            PasswordResetAudit.objects.filter(
+                user=self.user,
+                event=PasswordResetAudit.Event.CONFIRMED,
+            ).exists()
+        )
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("ChangedPassword456!"))
+
+    def test_old_login_tokens_stop_working_after_password_change(self):
+        login = self.client.post(
+            reverse("auth-login"),
+            {
+                "email": self.user.email,
+                "password": "ExamplePass123!",
+            },
+        ).json()
+
+        authentication = JWTAuthentication()
+        old_access = authentication.get_validated_token(login["access"])
+
+        self.assertEqual(authentication.get_user(old_access), self.user)
+
+        link = self.request_reset_link()
+        params = parse_qs(link.query)
+
+        response = self.client.post(
+            reverse("password-reset-confirm"),
+            {
+                "uid": params["uid"][0],
+                "token": params["token"][0],
+                "new_password": "ChangedPassword456!",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        refreshed_access = RefreshToken(login["refresh"]).access_token
+
+        for access in (old_access, refreshed_access):
+            with self.subTest(token=access):
+                with self.assertRaises(AuthenticationFailed):
+                    authentication.get_user(access)
 
     def test_audit_record_is_created_only_for_known_email(self):
         self.client.post(self.url, {"email": "nobody@example.com"})
@@ -149,6 +195,7 @@ class PasswordResetRequestTests(TestCase):
 
         audit = PasswordResetAudit.objects.get()
         self.assertEqual(audit.user, self.user)
+        self.assertEqual(audit.event, PasswordResetAudit.Event.REQUESTED)
         self.assertIsNotNone(audit.created_at)
 
     def test_audit_table_stores_no_reset_token(self):
@@ -158,7 +205,8 @@ class PasswordResetRequestTests(TestCase):
             )
 
         self.assertEqual(
-            {column.name for column in columns}, {"id", "user_id", "created_at"}
+            {column.name for column in columns},
+            {"id", "user_id", "event", "created_at"},
         )
 
     def test_sixth_request_from_same_ip_is_throttled(self):
@@ -237,7 +285,18 @@ class PasswordResetRequestTests(TestCase):
 
                 self.assertEqual(response.status_code, 429)
         self.assertEqual(len(mail.outbox), 5)
-        self.assertEqual(PasswordResetAudit.objects.count(), 5)
+        self.assertEqual(
+            PasswordResetAudit.objects.filter(
+                event=PasswordResetAudit.Event.REQUESTED,
+            ).count(),
+            5,
+        )
+        self.assertEqual(
+            PasswordResetAudit.objects.filter(
+                event=PasswordResetAudit.Event.REVOKED,
+            ).count(),
+            4,
+        )
 
     def test_throttle_allows_requests_again_after_one_hour(self):
         for limit in ("IP", "email"):
@@ -293,6 +352,12 @@ class PasswordResetRequestTests(TestCase):
         self.assertIsNone(second_token.revoked_at)
         self.assertIsNone(second_token.used_at)
         self.assertTrue(is_reset_token_valid(second_token))
+        self.assertTrue(
+            PasswordResetAudit.objects.filter(
+                user=self.user,
+                event=PasswordResetAudit.Event.REVOKED,
+            ).exists()
+        )
 
     def test_revoked_token_cannot_reset_password(self):
         first_link = self.request_reset_link()
@@ -359,6 +424,39 @@ class PasswordResetRequestTests(TestCase):
         self.assertFalse(self.user.check_password("AnotherPassword456!"))
         self.assertEqual(get_metric("confirms"), 2)
 
+    def test_weak_password_does_not_consume_reset_token(self):
+        link = self.request_reset_link()
+        params = parse_qs(link.query)
+
+        token = PasswordResetToken.objects.get(
+            token_hash=hash_reset_token(params["token"][0])
+        )
+
+        response = self.client.post(
+            reverse("password-reset-confirm"),
+            {
+                "uid": params["uid"][0],
+                "token": params["token"][0],
+                "new_password": "123",
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 400)
+
+        self.user.refresh_from_db()
+        token.refresh_from_db()
+
+        self.assertTrue(self.user.check_password("ExamplePass123!"))
+        self.assertIsNone(token.used_at)
+        self.assertIsNone(token.revoked_at)
+        self.assertFalse(
+            PasswordResetAudit.objects.filter(
+                user=self.user,
+                event=PasswordResetAudit.Event.CONFIRMED,
+            ).exists()
+        )
+
     def test_expired_token_cannot_reset_password(self):
         link = self.request_reset_link()
         params = parse_qs(link.query)
@@ -417,6 +515,12 @@ class PasswordResetRequestTests(TestCase):
 
         self.assertIsNotNone(token.revoked_at)
         self.assertFalse(is_reset_token_valid(token))
+        self.assertTrue(
+            PasswordResetAudit.objects.filter(
+                user=self.user,
+                event=PasswordResetAudit.Event.REVOKED,
+            ).exists()
+        )
 
     def test_profile_update_does_not_revoke_active_tokens(self):
         link = self.request_reset_link()
@@ -463,6 +567,12 @@ class PasswordResetRequestTests(TestCase):
 
         self.assertIsNotNone(token.revoked_at)
         self.assertFalse(is_reset_token_valid(token))
+        self.assertTrue(
+            PasswordResetAudit.objects.filter(
+                user=self.user,
+                event=PasswordResetAudit.Event.REVOKED,
+            ).exists()
+        )
 
     def test_reset_link_requested_after_email_change_is_valid(self):
         self.user.email = "new-email@example.com"
@@ -492,3 +602,64 @@ class PasswordResetRequestTests(TestCase):
 
         self.assertIsNone(token.revoked_at)
         self.assertTrue(is_reset_token_valid(token))
+
+    def test_missing_fields_return_400(self):
+        test_cases = [
+            {"token": "some-token", "new_password": "ChangedPassword456!"},
+            {"uid": "some-uid", "new_password": "ChangedPassword456!"},
+            {"uid": "some-uid", "token": "some-token"},
+        ]
+
+        for data in test_cases:
+            with self.subTest(data=data):
+                response = self.client.post(
+                    reverse("password-reset-confirm"),
+                    data,
+                    format="json",
+                )
+
+                self.assertEqual(response.status_code, 400)
+
+    def test_invalid_uid_returns_400(self):
+        response = self.client.post(
+            reverse("password-reset-confirm"),
+            {
+                "uid": "invalid-uid",
+                "token": "some-token",
+                "new_password": "ChangedPassword456!",
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            response.data["detail"],
+            "Invalid or expired password reset link.",
+        )
+
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("ExamplePass123!"))
+
+    def test_password_reset_does_not_overwrite_other_user_fields(self):
+        self.user.first_name = "Olya"
+        self.user.save(update_fields=["first_name"])
+
+        link = self.request_reset_link()
+        params = parse_qs(link.query)
+
+        response = self.client.post(
+            reverse("password-reset-confirm"),
+            {
+                "uid": params["uid"][0],
+                "token": params["token"][0],
+                "new_password": "ChangedPassword456!",
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.user.refresh_from_db()
+
+        self.assertEqual(self.user.first_name, "Olya")
+        self.assertTrue(self.user.check_password("ChangedPassword456!"))

@@ -7,14 +7,18 @@ export type LoginCredentials = {
 
 export type LoginErrors = Partial<Record<keyof LoginCredentials, string>>
 
+export function validateEmail(email: string): string | undefined {
+  if (!email.trim()) return 'Введіть електронну пошту'
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    return 'Введіть адресу електронної пошти у форматі name@example.com'
+  }
+}
+
 export function validateLogin({ email, password }: LoginCredentials): LoginErrors {
   const errors: LoginErrors = {}
 
-  if (!email.trim()) {
-    errors.email = 'Введіть електронну пошту'
-  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-    errors.email = 'Введіть адресу електронної пошти у форматі name@example.com'
-  }
+  const emailError = validateEmail(email)
+  if (emailError) errors.email = emailError
 
   if (!password) {
     errors.password = 'Введіть пароль'

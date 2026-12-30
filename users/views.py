@@ -3,12 +3,13 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
+from django.contrib.auth.hashers import make_password
 from django.contrib.auth.models import update_last_login
 from django.contrib.auth.password_validation import validate_password
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
@@ -19,6 +20,9 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
+
+from investors.models import InvestorProfile
+from startups.models import StartupProfile
 
 from .metrics import increment_metric
 from .models import PasswordResetAudit, PasswordResetToken, User
@@ -32,8 +36,62 @@ from .serializers import (
     LoginSerializer,
     PasswordResetConfirmSerializer,
     PasswordResetRequestSerializer,
+    RegisterSerializer,
 )
+from .services import send_verification_email
 from .throttles import PasswordResetEmailThrottle
+
+
+class RegisterView(APIView):
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "register"
+
+    def post(self, request):
+        serializer = RegisterSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        exists = User.objects.filter(email__iexact=data["email"]).exists()
+
+        if not exists:
+            try:
+                with transaction.atomic():
+                    user = User.objects.create_user(
+                        email=data["email"],
+                        password=data["password"],
+                        role=data["role"],
+                        is_active=False,
+                    )
+
+                if user.role == User.Role.STARTUP:
+                    StartupProfile.objects.create(
+                        user=user,
+                        company_name=data["company_name"],
+                        description=data["description"],
+                        location=data["location"],
+                    )
+                elif user.role == User.Role.INVESTOR:
+                    InvestorProfile.objects.create(
+                        user=user,
+                        company_name=data.get("company_name", ""),
+                        description=data.get("description", ""),
+                        company_website=data.get("company_website", ""),
+                        location=data["location_id"],
+                    )
+                send_verification_email(user)
+
+            except IntegrityError:
+                if not User.objects.filter(email__iexact=data["email"]).exists():
+                    raise
+
+        else:
+            make_password(data["password"])
+
+        return Response(
+            {"detail": "Confirmation message has been sent to your email address."},
+            status=status.HTTP_201_CREATED,
+        )
+
 
 logger = logging.getLogger(__name__)
 
@@ -106,8 +164,6 @@ class PasswordResetRequestView(APIView):
         user = User.objects.filter(email__iexact=email).first()
 
         if user:
-            # An error must not change the response, otherwise it would show
-            # that the account exists.
             try:
                 self.send_reset_email(user)
             except Exception:
@@ -120,7 +176,10 @@ class PasswordResetRequestView(APIView):
     def send_reset_email(self, user):
         with transaction.atomic():
             token = create_reset_token(user)
-            PasswordResetAudit.objects.create(user=user)
+            PasswordResetAudit.objects.create(
+                user=user,
+                event=PasswordResetAudit.Event.REQUESTED,
+            )
 
             uid = urlsafe_base64_encode(force_bytes(user.pk))
             link = f"{settings.FRONTEND_URL}/reset-password?uid={uid}&token={token}"
@@ -136,6 +195,8 @@ class PasswordResetRequestView(APIView):
 class PasswordResetConfirmView(APIView):
     authentication_classes = []
     permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "password_reset_confirm"
 
     def post(self, request):
         serializer = PasswordResetConfirmSerializer(data=request.data)
@@ -144,9 +205,7 @@ class PasswordResetConfirmView(APIView):
         increment_metric("confirms")
 
         data = serializer.validated_data
-
-        uidb64 = data["uid"]
-        user = get_user_by_uid(uidb64)
+        user = get_user_by_uid(data["uid"])
 
         if user is None:
             return Response(
@@ -154,8 +213,7 @@ class PasswordResetConfirmView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        raw_token = data["token"]
-        token_hash = hash_reset_token(raw_token)
+        token_hash = hash_reset_token(data["token"])
 
         with transaction.atomic():
             locked_user = User.objects.select_for_update().get(pk=user.pk)
@@ -200,6 +258,11 @@ class PasswordResetConfirmView(APIView):
 
             locked_user.set_password(new_password)
             locked_user.save(update_fields=["password"])
+
+            PasswordResetAudit.objects.create(
+                user=locked_user,
+                event=PasswordResetAudit.Event.CONFIRMED,
+            )
 
         return Response(
             {"detail": "Password has been reset successfully."},

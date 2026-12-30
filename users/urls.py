@@ -1,12 +1,18 @@
 from django.urls import path
 from rest_framework.routers import SimpleRouter
 
-from .views import AuthViewSet, PasswordResetConfirmView, PasswordResetRequestView
+from .views import (
+    AuthViewSet,
+    PasswordResetConfirmView,
+    PasswordResetRequestView,
+    RegisterView,
+)
 
 router = SimpleRouter()
 router.register("", AuthViewSet, basename="auth")
 
 urlpatterns = [
+    path("register/", RegisterView.as_view()),
     path(
         "password-reset/",
         PasswordResetRequestView.as_view(),

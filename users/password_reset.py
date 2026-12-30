@@ -9,7 +9,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.http import urlsafe_base64_decode
 
-from .models import PasswordResetToken, User
+from .models import PasswordResetAudit, PasswordResetToken, User
 
 
 def generate_reset_token():
@@ -30,12 +30,18 @@ def create_reset_token(user):
     with transaction.atomic():
         User.objects.select_for_update().get(pk=user.pk)
 
-        PasswordResetToken.objects.filter(
+        revoked_count = PasswordResetToken.objects.filter(
             user=user,
             used_at__isnull=True,
             revoked_at__isnull=True,
             expires_at__gt=now,
         ).update(revoked_at=now)
+
+        if revoked_count:
+            PasswordResetAudit.objects.create(
+                user=user,
+                event=PasswordResetAudit.Event.REVOKED,
+            )
 
         PasswordResetToken.objects.create(
             user=user,
@@ -89,8 +95,16 @@ def get_user_by_uid(uidb64):
 def revoke_user_reset_tokens(user):
     now = timezone.now()
 
-    return PasswordResetToken.objects.filter(
+    revoked_count = PasswordResetToken.objects.filter(
         user=user,
         used_at__isnull=True,
         revoked_at__isnull=True,
     ).update(revoked_at=now)
+
+    if revoked_count:
+        PasswordResetAudit.objects.create(
+            user=user,
+            event=PasswordResetAudit.Event.REVOKED,
+        )
+
+    return revoked_count
