@@ -1,7 +1,12 @@
+from datetime import timedelta
+
 from django.contrib.auth import authenticate, get_user_model
 from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
+
+from .models import PasswordResetToken
 
 User = get_user_model()
 
@@ -101,3 +106,85 @@ class DemoAdminTests(TestCase):
         for name, expected in pages.items():
             with self.subTest(name=name):
                 self.assertContains(self.client.get(reverse(name)), expected)
+
+
+class PasswordResetTokenAdminTests(TestCase):
+    def test_admin_can_revoke_active_token(self):
+        user = User.objects.create_user(
+            email="user@example.com",
+            password="ExamplePass123!",
+        )
+        admin = User.objects.create_superuser(
+            email="admin@example.com",
+            password="ExamplePass123!",
+        )
+
+        now = timezone.now()
+
+        active_token = PasswordResetToken.objects.create(
+            user=user,
+            token_hash="a" * 64,
+            expires_at=now + timedelta(hours=1),
+        )
+
+        used_token = PasswordResetToken.objects.create(
+            user=user,
+            token_hash="b" * 64,
+            expires_at=now + timedelta(hours=1),
+            used_at=now,
+        )
+
+        self.client.force_login(admin)
+
+        response = self.client.post(
+            reverse("admin:users_passwordresettoken_changelist"),
+            {
+                "action": "revoke_selected_tokens",
+                "_selected_action": [active_token.pk, used_token.pk],
+                "index": 0,
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+
+        active_token.refresh_from_db()
+        used_token.refresh_from_db()
+
+        self.assertIsNotNone(active_token.revoked_at)
+        self.assertIsNotNone(used_token.used_at)
+        self.assertIsNone(used_token.revoked_at)
+
+    def test_admin_can_view_reset_tokens(self):
+        admin = User.objects.create_superuser(
+            email="admin@example.com",
+            password="ExamplePass123!",
+        )
+
+        user = User.objects.create_user(
+            email="user@example.com",
+            password="ExamplePass123!",
+        )
+
+        PasswordResetToken.objects.create(
+            user=user,
+            token_hash="c" * 64,
+            expires_at=timezone.now() + timedelta(hours=1),
+        )
+
+        self.client.force_login(admin)
+
+        response = self.client.get(reverse("admin:users_passwordresettoken_changelist"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "user@example.com")
+
+    def test_admin_cannot_add_password_reset_token(self):
+        admin = User.objects.create_superuser(
+            email="admin@example.com",
+            password="ExamplePass123!",
+        )
+        self.client.force_login(admin)
+
+        response = self.client.get(reverse("admin:users_passwordresettoken_add"))
+
+        self.assertEqual(response.status_code, 403)

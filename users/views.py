@@ -5,13 +5,15 @@ from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.hashers import make_password
 from django.contrib.auth.models import update_last_login
-from django.contrib.auth.tokens import PasswordResetTokenGenerator
+from django.contrib.auth.password_validation import validate_password
 from django.core.cache import cache
+from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
+from django.utils import timezone
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
-from rest_framework import status, viewsets
+from rest_framework import serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -22,7 +24,14 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from investors.models import InvestorProfile
 from startups.models import StartupProfile
 
-from .models import PasswordResetAudit, User
+from .metrics import increment_metric
+from .models import PasswordResetAudit, PasswordResetToken, User
+from .password_reset import (
+    create_reset_token,
+    get_user_by_uid,
+    hash_reset_token,
+    is_reset_token_valid,
+)
 from .serializers import (
     LoginSerializer,
     PasswordResetConfirmSerializer,
@@ -150,6 +159,8 @@ class PasswordResetRequestView(APIView):
         serializer.is_valid(raise_exception=True)
         email = serializer.validated_data["email"]
 
+        increment_metric("requests")
+
         user = User.objects.filter(email__iexact=email).first()
 
         if user:
@@ -163,18 +174,22 @@ class PasswordResetRequestView(APIView):
         )
 
     def send_reset_email(self, user):
-        token = PasswordResetTokenGenerator().make_token(user)
-        PasswordResetAudit.objects.create(
-            user=user, event=PasswordResetAudit.Event.REQUESTED
-        )
-        uid = urlsafe_base64_encode(force_bytes(user.pk))
-        link = f"{settings.FRONTEND_URL}/reset-password?uid={uid}&token={token}"
-        send_mail(
-            subject="Password reset",
-            message=f"To reset your password, open this link: {link}",
-            from_email=None,
-            recipient_list=[user.email],
-        )
+        with transaction.atomic():
+            token = create_reset_token(user)
+            PasswordResetAudit.objects.create(
+                user=user,
+                event=PasswordResetAudit.Event.REQUESTED,
+            )
+
+            uid = urlsafe_base64_encode(force_bytes(user.pk))
+            link = f"{settings.FRONTEND_URL}/reset-password?uid={uid}&token={token}"
+
+            send_mail(
+                subject="Password reset",
+                message=f"To reset your password, open this link: {link}",
+                from_email=None,
+                recipient_list=[user.email],
+            )
 
 
 class PasswordResetConfirmView(APIView):
@@ -183,16 +198,73 @@ class PasswordResetConfirmView(APIView):
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "password_reset_confirm"
 
-    @transaction.atomic
     def post(self, request):
         serializer = PasswordResetConfirmSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        user = serializer.validated_data["user"]
-        user.set_password(serializer.validated_data["password"])
-        user.save(update_fields=["password"])
-        PasswordResetAudit.objects.create(
-            user=user, event=PasswordResetAudit.Event.CONFIRMED
-        )
+        increment_metric("confirms")
 
-        return Response({"detail": "Password changed successfully."})
+        data = serializer.validated_data
+        user = get_user_by_uid(data["uid"])
+
+        if user is None:
+            return Response(
+                {"detail": "Invalid or expired password reset link."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        token_hash = hash_reset_token(data["token"])
+
+        with transaction.atomic():
+            locked_user = User.objects.select_for_update().get(pk=user.pk)
+
+            try:
+                token = PasswordResetToken.objects.select_for_update().get(
+                    token_hash=token_hash,
+                )
+            except PasswordResetToken.DoesNotExist:
+                token = None
+
+            if token is None or token.user_id != locked_user.pk:
+                return Response(
+                    {"detail": "Invalid or expired password reset link."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            if token.expires_at <= timezone.now():
+                increment_metric("expired")
+                return Response(
+                    {"detail": "Invalid or expired password reset link."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            if not is_reset_token_valid(token):
+                return Response(
+                    {"detail": "Invalid or expired password reset link."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            new_password = data["new_password"]
+
+            try:
+                validate_password(new_password, user=locked_user)
+            except ValidationError as error:
+                raise serializers.ValidationError(
+                    {"new_password": list(error.messages)}
+                )
+
+            token.used_at = timezone.now()
+            token.save(update_fields=["used_at"])
+
+            locked_user.set_password(new_password)
+            locked_user.save(update_fields=["password"])
+
+            PasswordResetAudit.objects.create(
+                user=locked_user,
+                event=PasswordResetAudit.Event.CONFIRMED,
+            )
+
+        return Response(
+            {"detail": "Password has been reset successfully."},
+            status=status.HTTP_200_OK,
+        )

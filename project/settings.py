@@ -42,7 +42,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "corsheaders",
     "core",
-    "users",
+    "users.apps.UsersConfig",
     "startups",
     "investors",
     "projects",
