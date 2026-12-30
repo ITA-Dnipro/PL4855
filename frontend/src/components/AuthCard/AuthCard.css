@@ -1,0 +1,97 @@
+/* Shared shell for auth pages. Sizes and colours follow Login.css. */
+#root:has(.auth-page) {
+  border-inline: 0;
+}
+
+.auth-page {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 112px 24px;
+  background: #f6f3eb;
+  color: #171717;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 572px;
+  background: #fff;
+  border-radius: 3px;
+}
+
+.auth-card__header {
+  margin: 0;
+  padding: 16px 22px;
+  border-bottom: 1px solid #f0f0f0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.auth-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 24px;
+  color: #292e32;
+  font-family: Geologica, sans-serif;
+  font-size: 14px;
+  letter-spacing: -0.01em;
+}
+
+.auth-card__body p {
+  line-height: 22px;
+}
+
+.auth-card__label {
+  display: block;
+  margin-bottom: 5px;
+  font-weight: 500;
+}
+
+/* Red asterisk while the field is empty (the input must have a placeholder). */
+.auth-card__label:has(+ .auth-card__input:placeholder-shown)::before {
+  content: '*';
+  margin-right: 4px;
+  color: #bd3029;
+}
+
+.auth-card__input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  background: #fff;
+  border: 1px solid #d9d9d9;
+  border-radius: 2px;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+.auth-card__input::placeholder {
+  color: #777;
+  opacity: 1;
+}
+
+.auth-card__input:focus-visible {
+  border-color: #757575;
+  outline: 2px solid #757575;
+  outline-offset: 2px;
+}
+
+.auth-card__footer {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 60px;
+  padding: 10px 24px;
+  border-top: 1px solid #f0f0f0;
+}
+
+.auth-card__footer .btn {
+  padding: 9px 16px;
+}
