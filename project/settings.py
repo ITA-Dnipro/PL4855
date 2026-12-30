@@ -123,6 +123,7 @@ REST_FRAMEWORK = {
         "password_reset_email": "5/hour",
         "login": "10/minute",
         "password_reset_confirm": "10/hour",
+        "register": "5/hour",
     },
     "NUM_PROXIES": 0,
 }

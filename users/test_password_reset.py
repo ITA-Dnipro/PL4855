@@ -314,7 +314,9 @@ class PasswordResetConfirmTests(TestCase):
         def block_user(password, user):
             User.objects.filter(pk=user.pk).update(is_active=False)
 
-        with mock.patch("users.serializers.validate_password", side_effect=block_user):
+        with mock.patch(
+            "users.serializers.django_validate_password", side_effect=block_user
+        ):
             response = self.client.post(self.url, self.data)
 
         self.assertEqual(response.status_code, 200)
