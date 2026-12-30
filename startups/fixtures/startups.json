@@ -120,12 +120,18 @@
         "fields": {
             "user": 1,
             "company_name": "Handmade Co",
+            "slug": "handmade-co",
+            "short_description": "Woodwork and ceramics",
             "description": "Woodwork and ceramics",
             "location": "Chernivtsi",
+            "contact_email": "info@handmade-co.example.com",
+            "website": "https://handmade-co.example.com",
             "tags": [
                 1,
                 2
-            ]
+            ],
+            "created_at": "2026-12-01T10:00:00Z",
+            "updated_at": "2026-12-01T10:00:00Z"
         }
     },
     {
@@ -134,11 +140,17 @@
         "fields": {
             "user": 2,
             "company_name": "Tasty Bites",
+            "slug": "tasty-bites",
+            "short_description": "Local street food",
             "description": "Local street food",
             "location": "Lviv",
+            "contact_email": "info@tasty-bites.example.com",
+            "website": "https://tasty-bites.example.com",
             "tags": [
                 3
-            ]
+            ],
+            "created_at": "2026-12-01T10:00:00Z",
+            "updated_at": "2026-12-01T10:00:00Z"
         }
     },
     {
@@ -147,12 +159,18 @@
         "fields": {
             "user": 3,
             "company_name": "Clay Studio",
+            "slug": "clay-studio",
+            "short_description": "Pottery workshops",
             "description": "Pottery workshops",
             "location": "Kyiv",
+            "contact_email": "info@clay-studio.example.com",
+            "website": "https://clay-studio.example.com",
             "tags": [
                 1,
                 2
-            ]
+            ],
+            "created_at": "2026-12-01T10:00:00Z",
+            "updated_at": "2026-12-01T10:00:00Z"
         }
     },
     {
@@ -161,12 +179,18 @@
         "fields": {
             "user": 4,
             "company_name": "Green Roots",
+            "slug": "green-roots",
+            "short_description": "Organic farm products",
             "description": "Organic farm products",
             "location": "Vinnytsia",
+            "contact_email": "info@green-roots.example.com",
+            "website": "https://green-roots.example.com",
             "tags": [
                 3,
                 5
-            ]
+            ],
+            "created_at": "2026-12-01T10:00:00Z",
+            "updated_at": "2026-12-01T10:00:00Z"
         }
     },
     {
@@ -175,11 +199,17 @@
         "fields": {
             "user": 5,
             "company_name": "CodeNest",
+            "slug": "codenest",
+            "short_description": "Web development studio",
             "description": "Web development studio",
             "location": "Kharkiv",
+            "contact_email": "info@codenest.example.com",
+            "website": "https://codenest.example.com",
             "tags": [
                 4
-            ]
+            ],
+            "created_at": "2026-12-01T10:00:00Z",
+            "updated_at": "2026-12-01T10:00:00Z"
         }
     },
     {
@@ -188,11 +218,17 @@
         "fields": {
             "user": 6,
             "company_name": "Wood and Wool",
+            "slug": "wood-and-wool",
+            "short_description": "Handmade wooden toys",
             "description": "Handmade wooden toys",
             "location": "Ivano-Frankivsk",
+            "contact_email": "info@wood-and-wool.example.com",
+            "website": "https://wood-and-wool.example.com",
             "tags": [
                 1
-            ]
+            ],
+            "created_at": "2026-12-01T10:00:00Z",
+            "updated_at": "2026-12-01T10:00:00Z"
         }
     },
     {
@@ -201,11 +237,17 @@
         "fields": {
             "user": 7,
             "company_name": "EcoPack",
+            "slug": "ecopack",
+            "short_description": "Biodegradable packaging",
             "description": "Biodegradable packaging",
             "location": "Dnipro",
+            "contact_email": "info@ecopack.example.com",
+            "website": "https://ecopack.example.com",
             "tags": [
                 5
-            ]
+            ],
+            "created_at": "2026-12-01T10:00:00Z",
+            "updated_at": "2026-12-01T10:00:00Z"
         }
     },
     {
@@ -214,11 +256,17 @@
         "fields": {
             "user": 8,
             "company_name": "Bean Brothers",
+            "slug": "bean-brothers",
+            "short_description": "Small-batch coffee roasters",
             "description": "Small-batch coffee roasters",
             "location": "Odesa",
+            "contact_email": "info@bean-brothers.example.com",
+            "website": "https://bean-brothers.example.com",
             "tags": [
                 3
-            ]
+            ],
+            "created_at": "2026-12-01T10:00:00Z",
+            "updated_at": "2026-12-01T10:00:00Z"
         }
     },
     {
@@ -227,11 +275,17 @@
         "fields": {
             "user": 9,
             "company_name": "PixelForge",
+            "slug": "pixelforge",
+            "short_description": "Indie game studio",
             "description": "Indie game studio",
             "location": "Lviv",
+            "contact_email": "info@pixelforge.example.com",
+            "website": "https://pixelforge.example.com",
             "tags": [
                 4
-            ]
+            ],
+            "created_at": "2026-12-01T10:00:00Z",
+            "updated_at": "2026-12-01T10:00:00Z"
         }
     },
     {
@@ -240,12 +294,18 @@
         "fields": {
             "user": 10,
             "company_name": "Leaf and Loom",
+            "slug": "leaf-and-loom",
+            "short_description": "Natural fabrics and weaving",
             "description": "Natural fabrics and weaving",
             "location": "Uzhhorod",
+            "contact_email": "info@leaf-and-loom.example.com",
+            "website": "https://leaf-and-loom.example.com",
             "tags": [
                 1,
                 5
-            ]
+            ],
+            "created_at": "2026-12-01T10:00:00Z",
+            "updated_at": "2026-12-01T10:00:00Z"
         }
     }
 ]
