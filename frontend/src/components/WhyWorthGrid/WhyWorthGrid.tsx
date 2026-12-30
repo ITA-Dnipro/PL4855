@@ -1,26 +1,26 @@
-import { useEffect, useState } from 'react'
-import { whyWorthMock, type WhyWorthItem } from './whyWorth.mock'
-import './WhyWorthGrid.css'
+import { useEffect, useState } from 'react';
+import { whyWorthMock, type WhyWorthItem } from './whyWorth.mock';
+import './WhyWorthGrid.css';
 
 export default function WhyWorthGrid() {
-  const [items, setItems] = useState<WhyWorthItem[]>([])
-  const [isLoading, setIsLoading] = useState(true)
+  const [items, setItems] = useState<WhyWorthItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     async function loadItems() {
       try {
-        const response = await fetch('/api/content/landing/')
-        if (!response.ok) throw new Error('API error')
-        const data = await response.json()
-        setItems(data.why_worth?.length ? data.why_worth : whyWorthMock)
+        const response = await fetch('/api/content/landing/');
+        if (!response.ok) throw new Error('API error');
+        const data = await response.json();
+        setItems(data.why_worth?.length ? data.why_worth : whyWorthMock);
       } catch {
-        setItems(whyWorthMock)
+        setItems(whyWorthMock);
       }
-      setIsLoading(false)
+      setIsLoading(false);
     }
 
-    loadItems()
-  }, [])
+    loadItems();
+  }, []);
 
   return (
     <section className="why-worth">
@@ -29,7 +29,7 @@ export default function WhyWorthGrid() {
       {isLoading ? (
         <p className="why-worth__loading">Завантаження...</p>
       ) : (
-        <div className="why-worth__grid">
+        <div className="why-worth__grid container">
           {items.map((item) => (
             <article key={item.title} className="why-worth__card" tabIndex={0}>
               <h3 className="why-worth__card-title">{item.title}</h3>
@@ -39,5 +39,5 @@ export default function WhyWorthGrid() {
         </div>
       )}
     </section>
-  )
+  );
 }

@@ -1,7 +1,12 @@
 import type { HeroContent } from './hero.mock';
 
 interface LandingContentResponse {
-  hero: HeroContent;
+  hero: {
+    title: string;
+    subtitle: string;
+    cta_text: string;
+    hero_images: string[];
+  };
 }
 
 export async function fetchHeroContent(): Promise<HeroContent> {
@@ -30,5 +35,14 @@ export async function fetchHeroContent(): Promise<HeroContent> {
     throw new Error('Hero content is incomplete or invalid');
   }
 
-  return data.hero;
+  const heroImageLabels = ['Виноробство', 'Доставка', 'Сироварня', 'Упаковка'];
+
+  return {
+    ...data.hero,
+    hero_images: data.hero.hero_images.map((src, index) => ({
+      src,
+      alt: '',
+      label: heroImageLabels[index] ?? '',
+    })),
+  };
 }
