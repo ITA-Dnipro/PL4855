@@ -25,6 +25,7 @@ from startups.models import StartupProfile
 from .models import PasswordResetAudit, User
 from .serializers import (
     LoginSerializer,
+    PasswordResetConfirmSerializer,
     PasswordResetRequestSerializer,
     RegisterSerializer,
 )
@@ -152,8 +153,6 @@ class PasswordResetRequestView(APIView):
         user = User.objects.filter(email__iexact=email).first()
 
         if user:
-            # An error must not change the response, otherwise it would show
-            # that the account exists.
             try:
                 self.send_reset_email(user)
             except Exception:
@@ -165,7 +164,9 @@ class PasswordResetRequestView(APIView):
 
     def send_reset_email(self, user):
         token = PasswordResetTokenGenerator().make_token(user)
-        PasswordResetAudit.objects.create(user=user)
+        PasswordResetAudit.objects.create(
+            user=user, event=PasswordResetAudit.Event.REQUESTED
+        )
         uid = urlsafe_base64_encode(force_bytes(user.pk))
         link = f"{settings.FRONTEND_URL}/reset-password?uid={uid}&token={token}"
         send_mail(
@@ -174,3 +175,24 @@ class PasswordResetRequestView(APIView):
             from_email=None,
             recipient_list=[user.email],
         )
+
+
+class PasswordResetConfirmView(APIView):
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "password_reset_confirm"
+
+    @transaction.atomic
+    def post(self, request):
+        serializer = PasswordResetConfirmSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        user = serializer.validated_data["user"]
+        user.set_password(serializer.validated_data["password"])
+        user.save(update_fields=["password"])
+        PasswordResetAudit.objects.create(
+            user=user, event=PasswordResetAudit.Event.CONFIRMED
+        )
+
+        return Response({"detail": "Password changed successfully."})

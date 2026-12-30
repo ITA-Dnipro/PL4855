@@ -46,10 +46,19 @@ class User(AbstractUser):
 
 
 class PasswordResetAudit(models.Model):
+    class Event(models.TextChoices):
+        REQUESTED = "requested", "Requested"
+        CONFIRMED = "confirmed", "Confirmed"
+
     user = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
         related_name="password_reset_audits",
+    )
+    event = models.CharField(
+        max_length=10,
+        choices=Event.choices,
+        default=Event.REQUESTED,
     )
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -58,4 +67,4 @@ class PasswordResetAudit(models.Model):
         ordering = ["-created_at"]
 
     def __str__(self):
-        return f"{self.user} - {self.created_at}"
+        return f"{self.user} - {self.event} - {self.created_at}"

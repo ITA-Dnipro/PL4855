@@ -143,11 +143,48 @@ Settings in `project/settings.py`: `FRONTEND_URL`, `PASSWORD_RESET_TIMEOUT` and
 `password_reset_email` is the limit per email). `FRONTEND_URL` can be set with an
 environment variable, the default is `http://localhost:5173`.
 
-Each issued token is recorded in the `password_reset_audit` table: only the user
-and the time, never the token itself.
+Each issued token is recorded in the `password_reset_audit` table with the event
+`requested`: only the user and the time, never the token itself.
 
 In local development emails are not actually sent: they are printed in the
 terminal where `runserver` is running.
+
+### Set a new password
+
+`POST /api/auth/password-reset/confirm/` (no authentication required)
+
+Take `uid` and `token` from the link in the email:
+
+```json
+{ "uid": "<uid>", "token": "<token>", "password": "NewP@ssw0rd" }
+```
+
+| Status | When |
+| --- | --- |
+| `200` | The password is changed. |
+| `400` | A field is missing, the link is invalid or expired, or the password is too weak. |
+| `429` | More than 10 requests per hour from one IP address. |
+
+Response `200`:
+
+```json
+{ "detail": "Password changed successfully." }
+```
+
+Response `400` contains the field name and a list of errors:
+
+```json
+{ "token": ["Invalid or expired link."] }
+```
+
+The password is checked with `AUTH_PASSWORD_VALIDATORS`. The request limit is
+`DEFAULT_THROTTLE_RATES["password_reset_confirm"]` in `project/settings.py`.
+
+Each password change is recorded in the `password_reset_audit` table with the
+event `confirmed`.
+
+Access and refresh tokens issued before the password change stop working
+(`CHECK_REVOKE_TOKEN` in `SIMPLE_JWT`), so the user has to log in again.
 
 ## Code Quality and Development Tools
 
