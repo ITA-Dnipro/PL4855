@@ -1,5 +1,7 @@
 import { authConfig } from './auth.config'
 
+const REQUEST_TIMEOUT_MS = 10_000
+
 export type PasswordResetResult = 'sent' | 'invalid' | 'limited' | 'error'
 
 export type PasswordConfirmResult =
@@ -18,6 +20,7 @@ function post(path: string, data: object): Promise<Response> {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   })
 }
 
