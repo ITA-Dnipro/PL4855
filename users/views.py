@@ -17,7 +17,10 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
+from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.token_blacklist.models import OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.utils import datetime_from_epoch
 
 from investors.models import InvestorProfile
 from startups.models import StartupProfile
@@ -25,6 +28,7 @@ from startups.models import StartupProfile
 from .models import PasswordResetAudit, User
 from .serializers import (
     LoginSerializer,
+    LogoutSerializer,
     PasswordResetRequestSerializer,
     RegisterSerializer,
 )
@@ -174,3 +178,27 @@ class PasswordResetRequestView(APIView):
             from_email=None,
             recipient_list=[user.email],
         )
+
+
+class LogoutView(APIView):
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        serializer = LogoutSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        refresh_token = serializer.validated_data["refresh"]
+        try:
+            token = RefreshToken(refresh_token)
+
+            OutstandingToken.objects.filter(jti=token["jti"]).update(
+                expires_at=datetime_from_epoch(token["exp"])
+            )
+
+            token.blacklist()
+        except TokenError:
+            return Response(
+                {"detail": "Invalid or expired refresh token."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        return Response(status=status.HTTP_204_NO_CONTENT)

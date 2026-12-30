@@ -380,6 +380,54 @@ curl -X POST http://localhost:8000/api/auth/login/ \
   -d '{"email": "user@example.com", "password": "P@ssw0rd"}'
 ```
 
+### Refresh access token
+
+`POST /api/auth/refresh/`
+
+Send a valid refresh token to receive a new access token:
+
+```json
+{
+  "refresh": "<jwt-refresh>"
+}
+```
+
+On success, the API returns `200` with a new access token:
+
+```json
+{
+  "access": "<jwt-access>"
+}
+```
+
+The refresh token is not rotated and remains valid until it expires or is revoked.
+
+Possible errors:
+
+- `401` means the refresh token is invalid, expired, or blacklisted.
+
+### Log out
+
+`POST /api/auth/logout/`
+
+Send a refresh token to revoke it:
+
+```json
+{
+  "refresh": "<jwt-refresh>"
+}
+```
+
+On success, the API returns `204 No Content` with an empty response body.
+
+Possible errors:
+
+- `400` means the refresh token is missing, invalid, or expired.
+
+No access token is required for this endpoint. The refresh token is added to the blacklist and cannot be used to obtain new access tokens.
+
+Previously issued access tokens remain valid until they expire.
+
 ## Continuous integration and code coverage
 
 The [API CI](.github/workflows/api.yml) workflow runs on every pull request and
