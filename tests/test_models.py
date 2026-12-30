@@ -93,3 +93,38 @@ class TestStartupProfile:
         StartupProfile = type(startup_profile)
         user.delete()
         assert not StartupProfile.objects.filter(pk=startup_profile.pk).exists()
+
+    def test_public_fields_are_optional(self, startup_profile):
+        startup_profile.refresh_from_db()
+        assert startup_profile.short_description == ""
+        assert startup_profile.contact_email == ""
+        assert startup_profile.contact_phone == ""
+        assert startup_profile.website == ""
+        assert not startup_profile.logo
+        assert not startup_profile.hero_image
+        assert startup_profile.created_at is not None
+        assert startup_profile.updated_at is not None
+
+    def test_slug_is_generated_from_company_name(self, startup_profile):
+        assert startup_profile.slug == "demo-startup"
+
+    def test_slug_is_unique_for_same_company_name(self, startup_profile):
+        StartupProfile = type(startup_profile)
+        second = StartupProfile.objects.create(
+            user=make_user("second@example.com"),
+            company_name="Demo Startup",
+            description="",
+            location="",
+        )
+        assert second.slug == "demo-startup-2"
+
+    def test_given_slug_is_kept(self, user):
+        StartupProfile = get_startup_profile_model()
+        profile = StartupProfile.objects.create(
+            user=user,
+            company_name="Demo Startup",
+            slug="custom-slug",
+            description="",
+            location="",
+        )
+        assert profile.slug == "custom-slug"
