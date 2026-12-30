@@ -7,7 +7,6 @@ from django.contrib.auth.hashers import make_password
 from django.contrib.auth.models import update_last_login
 from django.contrib.auth.tokens import PasswordResetTokenGenerator
 from django.core.cache import cache
-from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
@@ -22,6 +21,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from investors.models import InvestorProfile
 from startups.models import StartupProfile
 
+from .emails import password_reset_email
 from .models import PasswordResetAudit, User
 from .serializers import (
     LoginSerializer,
@@ -168,9 +168,4 @@ class PasswordResetRequestView(APIView):
         PasswordResetAudit.objects.create(user=user)
         uid = urlsafe_base64_encode(force_bytes(user.pk))
         link = f"{settings.FRONTEND_URL}/reset-password?uid={uid}&token={token}"
-        send_mail(
-            subject="Password reset",
-            message=f"To reset your password, open this link: {link}",
-            from_email=None,
-            recipient_list=[user.email],
-        )
+        password_reset_email(user, link)

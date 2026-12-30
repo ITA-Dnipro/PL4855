@@ -146,8 +146,53 @@ environment variable, the default is `http://localhost:5173`.
 Each issued token is recorded in the `password_reset_audit` table: only the user
 and the time, never the token itself.
 
-In local development emails are not actually sent: they are printed in the
-terminal where `runserver` is running.
+### Reset email
+
+The email has an HTML and a plain-text version. The templates are in
+`users/templates/users/emails/` and receive these variables:
+
+| Variable | Value |
+| --- | --- |
+| `user_name` | The email address of the account. |
+| `reset_link` | The full link to the reset page. |
+| `expiry_minutes` | `PASSWORD_RESET_TIMEOUT` in minutes. |
+
+#### Test emails locally
+
+By default emails are not actually sent: they are printed in the terminal where
+`runserver` is running (with Docker, use `docker compose logs -f backend`).
+
+1. Create a user, for example with `python manage.py createsuperuser`.
+2. Start the server and request a reset for that user:
+
+   ```bash
+   curl -X POST http://localhost:8000/api/auth/password-reset/ \
+     -H "Content-Type: application/json" \
+     -d '{"email": "user@example.com"}'
+   ```
+
+3. Find the email in the terminal. The Ukrainian text is encoded, but the link is
+   visible in the HTML part, after `href=3D`. To open it, replace `=3D` with `=`
+   and `&amp;` with `&`, and join lines that were split with a `=` at the end.
+
+#### Send emails through a provider
+
+For staging, set these environment variables. Amazon SES works through its SMTP
+interface, with SMTP credentials created in the SES console.
+
+| Variable | Value |
+| --- | --- |
+| `EMAIL_BACKEND` | `django.core.mail.backends.smtp.EmailBackend` |
+| `EMAIL_HOST` | SMTP server address, required for SMTP. |
+| `EMAIL_PORT` | Default `587`. |
+| `EMAIL_USE_TLS` | `1` (default) uses STARTTLS, `0` turns it off. |
+| `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | Provider credentials. |
+| `DEFAULT_FROM_EMAIL` | Sender address, must be verified with the provider. |
+| `REPLY_TO_EMAIL` | Address for replies, optional. |
+
+With Docker Compose, put them in `.env` (see `env.example`). Without Docker,
+export them in the terminal: `manage.py` does not read `.env`. Never commit real
+credentials.
 
 ## Code Quality and Development Tools
 

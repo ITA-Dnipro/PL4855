@@ -1,5 +1,6 @@
 import base64
 from datetime import datetime, timedelta
+from html import unescape
 from unittest import mock
 from urllib.parse import parse_qs, urlparse
 
@@ -37,7 +38,8 @@ class PasswordResetRequestTests(TestCase):
         response = self.client.post(self.url, {"email": self.user.email})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(mail.outbox), 1)
-        return urlparse(mail.outbox[0].body.split()[-1])
+        words = mail.outbox[0].body.split()
+        return urlparse(next(word for word in words if word.startswith("http")))
 
     def test_known_email_sends_reset_email(self):
         response = self.client.post(self.url, {"email": "olya@example.com"})
@@ -91,6 +93,35 @@ class PasswordResetRequestTests(TestCase):
         self.assertTrue(
             default_token_generator.check_token(self.user, params["token"][0])
         )
+
+    def test_email_has_html_version_with_same_link(self):
+        link = self.request_reset_link().geturl()
+        message = mail.outbox[0]
+
+        self.assertEqual(len(message.alternatives), 1)
+        html, mimetype = message.alternatives[0]
+        self.assertEqual(mimetype, "text/html")
+        self.assertIn(f'href="{link}"', unescape(html))
+        self.assertIn(self.user.email, html)
+
+    @override_settings(PASSWORD_RESET_TIMEOUT=30 * 60)
+    def test_email_shows_expiry_time_in_both_versions(self):
+        self.request_reset_link()
+        message = mail.outbox[0]
+
+        self.assertIn("30 хвилин", message.body)
+        self.assertIn("30 хвилин", message.alternatives[0][0])
+
+    @override_settings(
+        DEFAULT_FROM_EMAIL="noreply@example.com",
+        REPLY_TO_EMAIL="support@example.com",
+    )
+    def test_email_uses_configured_sender_and_reply_to(self):
+        self.request_reset_link()
+        message = mail.outbox[0]
+
+        self.assertEqual(message.from_email, "noreply@example.com")
+        self.assertEqual(message.reply_to, ["support@example.com"])
 
     def test_issued_token_expires_after_one_hour(self):
         issued_at = datetime(2026, 1, 1, 12)
@@ -172,7 +203,7 @@ class PasswordResetRequestTests(TestCase):
     def test_email_error_does_not_change_response(self):
         unknown = self.client.post(self.url, {"email": "nobody@example.com"})
 
-        with mock.patch("users.views.send_mail", side_effect=OSError):
+        with mock.patch("users.views.password_reset_email", side_effect=OSError):
             with self.assertLogs("users.views", level="ERROR"):
                 known = self.client.post(self.url, {"email": "olya@example.com"})
 

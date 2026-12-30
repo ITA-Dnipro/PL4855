@@ -177,8 +177,25 @@ PASSWORD_RESET_TIMEOUT = 60 * 60
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
+SMTP_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+
+# Emails are printed in the console unless EMAIL_BACKEND is set.
 MAILERS = {
     "default": {
-        "BACKEND": "django.core.mail.backends.console.EmailBackend",
+        "BACKEND": os.getenv(
+            "EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend"
+        ),
     },
 }
+if MAILERS["default"]["BACKEND"] == SMTP_BACKEND:
+    MAILERS["default"]["OPTIONS"] = {
+        "host": os.environ["EMAIL_HOST"],
+        "port": int(os.getenv("EMAIL_PORT", "587")),
+        "username": os.getenv("EMAIL_HOST_USER"),
+        "password": os.getenv("EMAIL_HOST_PASSWORD"),
+        "use_tls": os.getenv("EMAIL_USE_TLS", "1") == "1",
+        "timeout": 10,
+    }
+
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "noreply@localhost")
+REPLY_TO_EMAIL = os.getenv("REPLY_TO_EMAIL", "")
