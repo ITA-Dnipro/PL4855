@@ -3,10 +3,12 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
+from django.contrib.auth.hashers import make_password
 from django.contrib.auth.models import update_last_login
 from django.contrib.auth.tokens import PasswordResetTokenGenerator
 from django.core.cache import cache
 from django.core.mail import send_mail
+from django.db import IntegrityError, transaction
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 from rest_framework import status, viewsets
@@ -20,13 +22,70 @@ from rest_framework_simplejwt.token_blacklist.models import OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.utils import datetime_from_epoch
 
+from investors.models import InvestorProfile
+from startups.models import StartupProfile
+
 from .models import PasswordResetAudit, User
 from .serializers import (
     LoginSerializer,
     LogoutSerializer,
     PasswordResetRequestSerializer,
+    RegisterSerializer,
 )
+from .services import send_verification_email
 from .throttles import PasswordResetEmailThrottle
+
+
+class RegisterView(APIView):
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "register"
+
+    def post(self, request):
+        serializer = RegisterSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        exists = User.objects.filter(email__iexact=data["email"]).exists()
+
+        if not exists:
+            try:
+                with transaction.atomic():
+                    user = User.objects.create_user(
+                        email=data["email"],
+                        password=data["password"],
+                        role=data["role"],
+                        is_active=False,
+                    )
+
+                if user.role == User.Role.STARTUP:
+                    StartupProfile.objects.create(
+                        user=user,
+                        company_name=data["company_name"],
+                        description=data["description"],
+                        location=data["location"],
+                    )
+                elif user.role == User.Role.INVESTOR:
+                    InvestorProfile.objects.create(
+                        user=user,
+                        company_name=data.get("company_name", ""),
+                        description=data.get("description", ""),
+                        company_website=data.get("company_website", ""),
+                        location=data["location_id"],
+                    )
+                send_verification_email(user)
+
+            except IntegrityError:
+                if not User.objects.filter(email__iexact=data["email"]).exists():
+                    raise
+
+        else:
+            make_password(data["password"])
+
+        return Response(
+            {"detail": "Confirmation message has been sent to your email address."},
+            status=status.HTTP_201_CREATED,
+        )
+
 
 logger = logging.getLogger(__name__)
 

@@ -11,6 +11,7 @@ import Home from './pages/Home';
 import AuthLoginPage from './features/auth/AuthLoginPage';
 import AuthProvider from './features/auth/AuthProvider';
 import ProtectedRoute from './features/auth/ProtectedRoute';
+import PasswordResetRequest from './pages/PasswordResetRequest';
 import Register from './pages/Register';
 import './App.css';
 
@@ -57,7 +58,7 @@ function App() {
         />
         <Route
           path="/forgot-password"
-          element={<PendingPage title="Відновлення пароля" />}
+          element={<PasswordResetRequest />}
         />
         <Route path="/register" element={<Register />} />
         <Route element={<ProtectedRoute />}>
