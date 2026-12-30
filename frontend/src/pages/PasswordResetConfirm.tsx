@@ -6,7 +6,7 @@ import { parseResetLink, validateNewPassword } from '../features/auth/passwordRe
 import type { NewPasswordErrors, NewPasswordForm } from '../features/auth/passwordReset.validation'
 import './Login.css'
 
-type Status = 'idle' | 'loading' | 'saved' | 'invalidLink' | 'limited' | 'error'
+type Status = 'idle' | 'loading' | 'saved' | 'weakPassword' | 'invalidLink' | 'limited' | 'error'
 
 type PasswordFieldProps = {
   name: 'password' | 'repeat'
@@ -21,6 +21,7 @@ type PasswordFieldProps = {
 function PasswordField({ name, label, hint, value, error, disabled, onChange }: PasswordFieldProps) {
   const [visible, setVisible] = useState(false)
   const id = `new-${name}`
+  const descriptions = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ')
 
   return (
     <div className="login-page__field">
@@ -37,7 +38,7 @@ function PasswordField({ name, label, hint, value, error, disabled, onChange }: 
           onChange={(event) => onChange(event.target.value)}
           disabled={disabled}
           aria-invalid={Boolean(error)}
-          aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
+          aria-describedby={descriptions || undefined}
           className={error ? 'login-page__input--invalid' : ''}
         />
         <button
@@ -106,8 +107,15 @@ export default function PasswordResetConfirm() {
   const [form, setForm] = useState<NewPasswordForm>({ link: '', password: '', repeat: '' })
   const [errors, setErrors] = useState<NewPasswordErrors>({})
   const [status, setStatus] = useState<Status>('idle')
+  const formRef = useRef<HTMLFormElement>(null)
   const loading = status === 'loading'
   const urlParams = parseResetLink(location.search) ?? parseResetLink(location.hash)
+
+  useEffect(() => {
+    if (status === 'weakPassword') {
+      formRef.current?.querySelector<HTMLInputElement>('[name="password"]')?.focus()
+    }
+  }, [status])
 
   function update(field: keyof NewPasswordForm, value: string) {
     setForm((previous) => ({ ...previous, [field]: value }))
@@ -134,10 +142,8 @@ export default function PasswordResetConfirm() {
     const result = await confirmPasswordReset({ ...params, password: form.password })
     if (result.status === 'weakPassword') {
       setErrors({ password: result.message })
-      setStatus('idle')
-    } else {
-      setStatus(result.status)
     }
+    setStatus(result.status)
   }
 
   if (status === 'saved') {
@@ -168,7 +174,7 @@ export default function PasswordResetConfirm() {
         <section className="login-page__card" aria-labelledby="confirm-heading">
           <h1 id="confirm-heading" className="login-page__title">Відновлення пароля</h1>
 
-          <form noValidate onSubmit={handleSubmit} aria-busy={loading}>
+          <form ref={formRef} noValidate onSubmit={handleSubmit} aria-busy={loading}>
             <div className="login-page__fields">
               {!urlParams && (
                 <div className="login-page__field">

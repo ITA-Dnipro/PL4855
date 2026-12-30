@@ -121,7 +121,10 @@ describe('PasswordResetConfirm', () => {
     await submit(renderPage())
 
     expect(await screen.findByText('This password is too common.')).toBeVisible()
-    expect(screen.getByLabelText('Новий пароль')).toHaveAttribute('aria-invalid', 'true')
+    const input = screen.getByLabelText('Новий пароль')
+    expect(input).toHaveAttribute('aria-invalid', 'true')
+    expect(input).toHaveFocus()
+    expect(input).toHaveAccessibleDescription(/8\+ символів.*This password is too common\./)
   })
 
   it.each([
